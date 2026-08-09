@@ -15,6 +15,10 @@ class FinancialRepositoryImpl(
         return transactionDao.observeWalletBalance(walletId)
     }
 
+    override fun observeSavingsBalance(): Flow<Long> {
+        return transactionDao.observeSavingsBalance()
+    }
+
     override fun observeTotalAssets(): Flow<Long> {
         return transactionDao.observeTotalAssets()
     }

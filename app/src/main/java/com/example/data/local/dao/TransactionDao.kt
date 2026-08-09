@@ -54,6 +54,14 @@ interface TransactionDao {
     """)
     fun observeTotalAssets(): Flow<Long>
 
+    
+    @Query("""
+        SELECT 
+            (SELECT COALESCE(SUM(amount), 0) FROM transactions INNER JOIN wallets ON transactions.toWalletId = wallets.id WHERE wallets.isActive = 1 AND wallets.type = 'SAVINGS') -
+            (SELECT COALESCE(SUM(amount), 0) FROM transactions INNER JOIN wallets ON transactions.fromWalletId = wallets.id WHERE wallets.isActive = 1 AND wallets.type = 'SAVINGS')
+    """)
+    fun observeSavingsBalance(): Flow<Long>
+
     @Query("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE type = :type AND timestamp >= :startTimestamp AND timestamp < :endTimestamp")
     fun observeAggregationByType(type: String, startTimestamp: Long, endTimestamp: Long): Flow<Long>
 

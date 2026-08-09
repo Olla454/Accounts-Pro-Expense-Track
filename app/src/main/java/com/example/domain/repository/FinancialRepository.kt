@@ -9,6 +9,7 @@ data class CategoryExpense(
 
 interface FinancialRepository {
     fun observeWalletBalance(walletId: String): Flow<Long>
+    fun observeSavingsBalance(): Flow<Long>
     fun observeTotalAssets(): Flow<Long>
     fun observeExpenseTotal(startTimestamp: Long, endTimestamp: Long): Flow<Long>
     fun observeIncomeTotal(startTimestamp: Long, endTimestamp: Long): Flow<Long>
