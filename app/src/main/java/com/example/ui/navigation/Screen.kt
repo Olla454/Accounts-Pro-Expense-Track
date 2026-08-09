@@ -1,0 +1,64 @@
+package com.example.ui.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
+
+sealed class Screen(val route: String) {
+    data object Dashboard : Screen("dashboard")
+    data object Statistics : Screen("statistics")
+    data object History : Screen("history")
+    data object Settings : Screen("settings")
+    
+    // Future routes
+    data object Login : Screen("login")
+    data object SignUp : Screen("sign_up")
+    data object ProfileSetup : Screen("profile_setup")
+    data object AddExpense : Screen("add_expense")
+    data object AddBalance : Screen("add_balance")
+    data object AddIncome : Screen("add_income")
+    data object SendMoney : Screen("send_money")
+    data object Savings : Screen("savings")
+    data object CurrencyConversion : Screen("currency_conversion")
+}
+
+data class BottomNavItem(
+    val title: String,
+    val route: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
+
+val bottomNavItems = listOf(
+    BottomNavItem(
+        title = "Home",
+        route = Screen.Dashboard.route,
+        selectedIcon = Icons.Filled.Home,
+        unselectedIcon = Icons.Outlined.Home
+    ),
+    BottomNavItem(
+        title = "Stats",
+        route = Screen.Statistics.route,
+        selectedIcon = Icons.Filled.BarChart,
+        unselectedIcon = Icons.Outlined.BarChart
+    ),
+    BottomNavItem(
+        title = "History",
+        route = Screen.History.route,
+        selectedIcon = Icons.Filled.History,
+        unselectedIcon = Icons.Outlined.History
+    ),
+    BottomNavItem(
+        title = "Settings",
+        route = Screen.Settings.route,
+        selectedIcon = Icons.Filled.Settings,
+        unselectedIcon = Icons.Outlined.Settings
+    )
+)
