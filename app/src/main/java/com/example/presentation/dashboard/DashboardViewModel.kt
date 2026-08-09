@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class DashboardViewModel(
     private val walletRepository: WalletRepository,
     private val financialRepository: FinancialRepository,
@@ -36,20 +37,27 @@ class DashboardViewModel(
         val (primaryWallet, savingsBalance, recentTransactions) = triple
         
         if (primaryWallet == null) {
-            flowOf(
-                DashboardUiState(
-                    isLoading = false,
-                    primaryWallet = null,
-                    primaryBalance = 0L,
-                    displayCurrency = "BDT",
-                    todayIncome = 0L,
-                    todayExpense = 0L,
-                    todaySent = 0L,
-                    savingsBalance = savingsBalance,
-                    recentTransactions = recentTransactions,
-                    error = errorMsg
+            com.example.domain.DisplayCurrencyManager.displayCurrency.flatMapLatest { displayCurrency ->
+                val rate = com.example.domain.DisplayCurrencyManager.getExchangeRate(displayCurrency)
+                val convertedSavings = (savingsBalance * rate).toLong()
+                val convertedTransactions = recentTransactions.map { tx ->
+                    tx.copy(amount = (tx.amount * rate).toLong())
+                }
+                flowOf(
+                    DashboardUiState(
+                        isLoading = false,
+                        primaryWallet = null,
+                        primaryBalance = 0L,
+                        displayCurrency = displayCurrency,
+                        todayIncome = 0L,
+                        todayExpense = 0L,
+                        todaySent = 0L,
+                        savingsBalance = convertedSavings,
+                        recentTransactions = convertedTransactions,
+                        error = errorMsg
+                    )
                 )
-            )
+            }
         } else {
             val startOfDay = DateTimeUtils.startOfDay().toEpochMilli()
             val endOfDay = DateTimeUtils.endOfDay().toEpochMilli()
@@ -58,18 +66,29 @@ class DashboardViewModel(
                 financialRepository.observeWalletBalance(primaryWallet.id),
                 financialRepository.observeIncomeTotal(startOfDay, endOfDay),
                 financialRepository.observeExpenseTotal(startOfDay, endOfDay),
-                financialRepository.observeSentTotal(startOfDay, endOfDay)
-            ) { primaryBalance, todayIncome, todayExpense, todaySent ->
+                financialRepository.observeSentTotal(startOfDay, endOfDay),
+                com.example.domain.DisplayCurrencyManager.displayCurrency
+            ) { primaryBalance, todayIncome, todayExpense, todaySent, displayCurrency ->
+                val rate = com.example.domain.DisplayCurrencyManager.getExchangeRate(displayCurrency)
+                val convertedBalance = (primaryBalance * rate).toLong()
+                val convertedIncome = (todayIncome * rate).toLong()
+                val convertedExpense = (todayExpense * rate).toLong()
+                val convertedSent = (todaySent * rate).toLong()
+                val convertedSavings = (savingsBalance * rate).toLong()
+                val convertedTransactions = recentTransactions.map { tx ->
+                    tx.copy(amount = (tx.amount * rate).toLong())
+                }
+
                 DashboardUiState(
                     isLoading = false,
                     primaryWallet = primaryWallet,
-                    primaryBalance = primaryBalance,
-                    displayCurrency = primaryWallet.currency,
-                    todayIncome = todayIncome,
-                    todayExpense = todayExpense,
-                    todaySent = todaySent,
-                    savingsBalance = savingsBalance,
-                    recentTransactions = recentTransactions,
+                    primaryBalance = convertedBalance,
+                    displayCurrency = displayCurrency,
+                    todayIncome = convertedIncome,
+                    todayExpense = convertedExpense,
+                    todaySent = convertedSent,
+                    savingsBalance = convertedSavings,
+                    recentTransactions = convertedTransactions,
                     error = errorMsg
                 )
             }

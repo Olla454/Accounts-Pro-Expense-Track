@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Personal Finance",
+  "description": "Premium personal finance and expense tracker application with a polished modern design.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

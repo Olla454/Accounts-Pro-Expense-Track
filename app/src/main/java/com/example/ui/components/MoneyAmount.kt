@@ -36,14 +36,14 @@ fun MoneyAmount(
     Row(modifier = modifier) {
         Text(
             text = "$sign$currencySymbol",
-            style = textStyle,
+            style = textStyle.copy(fontFeatureSettings = "tnum"),
             color = color,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.alignByBaseline()
         )
         Text(
             text = formattedAmount,
-            style = textStyle,
+            style = textStyle.copy(fontFeatureSettings = "tnum"),
             color = color,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.alignByBaseline()

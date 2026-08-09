@@ -31,6 +31,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY timestamp DESC, createdAt DESC LIMIT :limit")
     fun observeRecentTransactions(limit: Int): Flow<List<TransactionEntity>>
 
+    @Query("SELECT * FROM transactions ORDER BY timestamp DESC, createdAt DESC")
+    fun observeAllTransactions(): Flow<List<TransactionEntity>>
+
     @Query("SELECT * FROM transactions WHERE timestamp >= :startTimestamp AND timestamp < :endTimestamp ORDER BY timestamp DESC, createdAt DESC")
     fun observeTransactionsWithinRange(startTimestamp: Long, endTimestamp: Long): Flow<List<TransactionEntity>>
 

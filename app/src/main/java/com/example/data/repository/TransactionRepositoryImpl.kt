@@ -19,6 +19,12 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override fun observeAllTransactions(): Flow<List<Transaction>> {
+        return transactionDao.observeAllTransactions().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
     override fun observeTransaction(transactionId: String): Flow<Transaction?> {
         return transactionDao.observeTransactionById(transactionId).map { it?.toDomain() }
     }

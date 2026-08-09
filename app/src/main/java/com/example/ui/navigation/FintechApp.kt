@@ -18,8 +18,17 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.example.ui.screens.addbalance.AddBalanceScreen
+import com.example.ui.screens.addexpense.AddExpenseScreen
+import com.example.ui.screens.addincome.AddIncomeScreen
+import com.example.ui.screens.sendmoney.SendMoneyScreen
+import com.example.ui.screens.swap.SwapScreen
 import com.example.ui.screens.dashboard.DashboardScreen
 import com.example.ui.screens.history.HistoryScreen
+import com.example.ui.screens.history.TransactionDetailScreen
+import com.example.ui.screens.history.EditTransactionScreen
 import com.example.ui.screens.settings.SettingsScreen
 import com.example.ui.screens.statistics.StatisticsScreen
 import com.example.ui.theme.FintechTheme
@@ -27,11 +36,16 @@ import com.example.ui.theme.FintechTheme
 @Composable
 fun FintechApp() {
     val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+    val showBottomBar = currentDestination?.route in bottomNavItems.map { it.route }
     
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            FintechBottomNavigation(navController = navController)
+            if (showBottomBar) {
+                FintechBottomNavigation(navController = navController)
+            }
         }
     ) { innerPadding ->
         NavHost(
@@ -40,16 +54,61 @@ fun FintechApp() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Dashboard.route) {
-                DashboardScreen()
+                DashboardScreen(
+                    onAddBalanceClick = { navController.navigate(Screen.AddBalance.route) },
+                    onSwapClick = { navController.navigate(Screen.Swap.route) },
+                    onAddSpendingClick = { navController.navigate(Screen.AddExpense.route) },
+                    onEarnsTodayClick = { navController.navigate(Screen.AddIncome.route) },
+                    onSendsTodayClick = { navController.navigate(Screen.SendMoney.route) }
+                )
             }
             composable(Screen.Statistics.route) {
                 StatisticsScreen()
             }
             composable(Screen.History.route) {
-                HistoryScreen()
+                HistoryScreen(
+                    onTransactionClick = { txId -> navController.navigate(Screen.TransactionDetail.createRoute(txId)) },
+                    onAddTransactionClick = { navController.navigate(Screen.AddExpense.route) }
+                )
             }
             composable(Screen.Settings.route) {
                 SettingsScreen()
+            }
+            composable(Screen.AddBalance.route) {
+                AddBalanceScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable(Screen.AddExpense.route) {
+                AddExpenseScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable(Screen.AddIncome.route) {
+                AddIncomeScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable(Screen.SendMoney.route) {
+                SendMoneyScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable(Screen.Swap.route) {
+                SwapScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable(
+                route = Screen.TransactionDetail.route,
+                arguments = listOf(navArgument("transactionId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val transactionId = backStackEntry.arguments?.getString("transactionId") ?: return@composable
+                TransactionDetailScreen(
+                    transactionId = transactionId,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToEdit = { txId -> navController.navigate(Screen.EditTransaction.createRoute(txId)) }
+                )
+            }
+            composable(
+                route = Screen.EditTransaction.route,
+                arguments = listOf(navArgument("transactionId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val transactionId = backStackEntry.arguments?.getString("transactionId") ?: return@composable
+                EditTransactionScreen(
+                    transactionId = transactionId,
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
         }
     }
@@ -98,9 +157,9 @@ private fun FintechBottomNavigation(navController: NavHostController) {
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,
-                    unselectedIconColor = FintechTheme.colors.textSecondary,
-                    unselectedTextColor = FintechTheme.colors.textSecondary,
-                    indicatorColor = MaterialTheme.colorScheme.surfaceVariant
+                    unselectedIconColor = FintechTheme.colors.textMuted,
+                    unselectedTextColor = FintechTheme.colors.textMuted,
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
                 )
             )
         }

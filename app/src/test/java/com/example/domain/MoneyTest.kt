@@ -63,6 +63,11 @@ class MoneyTest {
         assertEquals("৳1.00", MoneyFormatter.formatBdt(Money(100)))
         assertEquals("৳10.50", MoneyFormatter.formatBdt(Money(1050)))
         
+        // Specific requirement checks
+        assertEquals("৳100.00", MoneyFormatter.formatBdt(Money(10000L)))
+        assertEquals("৳100.50", MoneyFormatter.formatBdt(Money(10050L)))
+        assertEquals("৳1,234.56", MoneyFormatter.formatBdt(Money(123456L)))
+
         // Large amounts (Indian grouping)
         assertEquals("৳30,000.00", MoneyFormatter.formatBdt(Money(3000000)))
         assertEquals("৳1,00,000.00", MoneyFormatter.formatBdt(Money(10000000))) // 1 Lakh
@@ -70,6 +75,21 @@ class MoneyTest {
         
         // Negative
         assertEquals("-৳1,250.50", MoneyFormatter.formatBdt(Money(-125050)))
+    }
+
+    @Test
+    fun testMoneyParsingMatrix() {
+        assertEquals(10000L, Money.parseFromInput("100"))
+        assertEquals(10050L, Money.parseFromInput("100.5"))
+        assertEquals(10050L, Money.parseFromInput("100.50"))
+        assertEquals(1L, Money.parseFromInput("0.01"))
+        assertEquals(123456L, Money.parseFromInput("1234.56"))
+        
+        assertEquals(null, Money.parseFromInput("0"))
+        assertEquals(null, Money.parseFromInput("0.00"))
+        assertEquals(null, Money.parseFromInput("-100"))
+        assertEquals(null, Money.parseFromInput("abc"))
+        assertEquals(null, Money.parseFromInput("100.123"))
     }
 
     @Test

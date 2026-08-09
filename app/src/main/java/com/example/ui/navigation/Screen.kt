@@ -27,6 +27,13 @@ sealed class Screen(val route: String) {
     data object SendMoney : Screen("send_money")
     data object Savings : Screen("savings")
     data object CurrencyConversion : Screen("currency_conversion")
+    data object Swap : Screen("swap")
+    data object TransactionDetail : Screen("transaction_detail/{transactionId}") {
+        fun createRoute(transactionId: String) = "transaction_detail/$transactionId"
+    }
+    data object EditTransaction : Screen("edit_transaction/{transactionId}") {
+        fun createRoute(transactionId: String) = "edit_transaction/$transactionId"
+    }
 }
 
 data class BottomNavItem(

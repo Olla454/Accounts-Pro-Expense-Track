@@ -29,7 +29,8 @@ fun TransactionRow(
     amount: Long,
     amountStyle: AmountStyle,
     icon: ImageVector,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    currencySymbol: String = "৳"
 ) {
     Row(
         modifier = modifier
@@ -81,7 +82,8 @@ fun TransactionRow(
         MoneyAmount(
             amount = amount,
             style = amountStyle,
-            textStyle = MaterialTheme.typography.bodyLarge
+            textStyle = MaterialTheme.typography.bodyLarge,
+            currencySymbol = currencySymbol
         )
     }
 }

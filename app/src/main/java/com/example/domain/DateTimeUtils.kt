@@ -57,4 +57,24 @@ object DateTimeUtils {
         val startOfNextYear = startOfYear(instant).atZone(DHAKA_ZONE_ID).plusYears(1)
         return startOfNextYear.toInstant().minusMillis(1)
     }
+
+    fun getRelativeDateGroup(timestamp: Long): String {
+        val instant = Instant.ofEpochMilli(timestamp)
+        val todayStart = startOfDay()
+        if (!instant.isBefore(todayStart)) return "Today"
+
+        val yesterdayStart = todayStart.atZone(DHAKA_ZONE_ID).minusDays(1).toInstant()
+        if (!instant.isBefore(yesterdayStart)) return "Yesterday"
+
+        val weekStart = startOfWeek()
+        if (!instant.isBefore(weekStart)) return "Earlier this week"
+
+        return "Older"
+    }
+
+    fun formatDateTime(timestamp: Long): String {
+        val zdt = Instant.ofEpochMilli(timestamp).atZone(DHAKA_ZONE_ID)
+        val formatter = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a")
+        return zdt.format(formatter)
+    }
 }

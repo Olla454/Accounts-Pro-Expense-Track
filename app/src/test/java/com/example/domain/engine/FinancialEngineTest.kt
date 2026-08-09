@@ -139,4 +139,76 @@ class FinancialEngineTest {
         assertTrue(delResult is FinancialResult.Success)
         assertEquals(30000L, balances["w1"])
     }
+
+    @Test
+    fun `Add Balance Increases Wallet Balance`() = runBlocking {
+        val result = engine.addBalance(FinancialCommand.AddBalance(5000L, "w1", "Deposit", "Bonus", 100L))
+        assertTrue(result is FinancialResult.Success)
+        assertEquals(35000L, balances["w1"])
+    }
+
+    @Test
+    fun `Transfer is Asset Neutral`() = runBlocking {
+        wallets["w3"] = Wallet("w3", "Second", WalletType.BANK, "BDT", true, 0L, 0L)
+        balances["w3"] = 1000L
+        
+        val initialTotal = balances.values.sum()
+        assertEquals(31000L, initialTotal)
+        
+        val result = engine.transferMoney(FinancialCommand.TransferMoney(5000L, "w1", "w3", "Monthly Transfer", 100L))
+        assertTrue(result is FinancialResult.Success)
+        
+        assertEquals(25000L, balances["w1"])
+        assertEquals(6000L, balances["w3"])
+        assertEquals(initialTotal, balances.values.sum())
+    }
+
+    @Test
+    fun `Insufficient Balance Fails`() = runBlocking {
+        val result = engine.addExpense(FinancialCommand.AddExpense(40000L, "w1", "c_exp", null, null, 100L))
+        assertTrue(result is FinancialResult.Failure)
+        assertEquals(FinancialError.InsufficientBalance, (result as FinancialResult.Failure).error)
+    }
+
+    @Test
+    fun `Invalid Amount Fails`() = runBlocking {
+        val result = engine.addExpense(FinancialCommand.AddExpense(0L, "w1", "c_exp", null, null, 100L))
+        assertTrue(result is FinancialResult.Failure)
+        assertEquals(FinancialError.InvalidAmount, (result as FinancialResult.Failure).error)
+    }
+
+    @Test
+    fun `Missing Wallet Fails`() = runBlocking {
+        val result = engine.addExpense(FinancialCommand.AddExpense(100L, "nonexistent_wallet", "c_exp", null, null, 100L))
+        assertTrue(result is FinancialResult.Failure)
+        assertEquals(FinancialError.WalletNotFound, (result as FinancialResult.Failure).error)
+    }
+
+    @Test
+    fun `Missing Category Fails`() = runBlocking {
+        val result = engine.addExpense(FinancialCommand.AddExpense(100L, "w1", "nonexistent_category", null, null, 100L))
+        assertTrue(result is FinancialResult.Failure)
+        assertEquals(FinancialError.CategoryNotFound, (result as FinancialResult.Failure).error)
+    }
+
+    @Test
+    fun `Missing Recipient Fails`() = runBlocking {
+        val result = engine.sendMoney(FinancialCommand.SendMoney(100L, "w1", "", null, 100L))
+        assertTrue(result is FinancialResult.Failure)
+        assertEquals(FinancialError.RecipientRequired, (result as FinancialResult.Failure).error)
+    }
+
+    @Test
+    fun `Display currency conversion does not modify ledger`() = runBlocking {
+        val initialWallet1 = balances["w1"] ?: 0L
+        
+        // Let's format and verify display without mutating wallet
+        val formatted = com.example.domain.MoneyFormatter.formatDisplayConversion(
+            bdtAmount = com.example.domain.Money(initialWallet1),
+            exchangeRate = 1.0 / 120.0,
+            currencySymbol = "$"
+        )
+        assertEquals("≈ $2.50", formatted)
+        assertEquals(initialWallet1, balances["w1"]) // unchanged!
+    }
 }

@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface TransactionRepository {
     fun observeRecentTransactions(limit: Int = 50): Flow<List<Transaction>>
+    fun observeAllTransactions(): Flow<List<Transaction>>
     fun observeTransaction(transactionId: String): Flow<Transaction?>
     fun observeTransactionsByDateRange(startTimestamp: Long, endTimestamp: Long): Flow<List<Transaction>>
     fun observeTransactionsByWallet(walletId: String): Flow<List<Transaction>>
