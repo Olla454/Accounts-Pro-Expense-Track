@@ -14,6 +14,9 @@ interface WalletDao {
     @Query("SELECT * FROM wallets WHERE isActive = 1 ORDER BY createdAt ASC")
     fun observeActiveWallets(): Flow<List<WalletEntity>>
 
+    @Query("SELECT * FROM wallets ORDER BY name ASC")
+    fun observeAllWallets(): Flow<List<WalletEntity>>
+
     @Query("SELECT * FROM wallets WHERE id = :walletId")
     fun observeWalletById(walletId: String): Flow<WalletEntity?>
 

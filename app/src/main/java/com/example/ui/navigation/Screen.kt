@@ -16,6 +16,12 @@ sealed class Screen(val route: String) {
     data object Statistics : Screen("statistics")
     data object History : Screen("history")
     data object Settings : Screen("settings")
+    data object WalletManagement : Screen("wallet_management")
+    data object CreateWallet : Screen("create_wallet")
+    data object CategoryManagement : Screen("category_management")
+    data object CreateCategory : Screen("create_category")
+    data object SavingsGoals : Screen("savings_goals")
+    data object CreateSavingsGoal : Screen("create_savings_goal")
     
     // Future routes
     data object Login : Screen("login")

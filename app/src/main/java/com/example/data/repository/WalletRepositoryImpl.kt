@@ -19,6 +19,12 @@ class WalletRepositoryImpl(
         }
     }
 
+    override fun observeAllWallets(): Flow<List<Wallet>> {
+        return walletDao.observeAllWallets().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
     override fun observeWallet(walletId: String): Flow<Wallet?> {
         return walletDao.observeWalletById(walletId).map { it?.toDomain() }
     }

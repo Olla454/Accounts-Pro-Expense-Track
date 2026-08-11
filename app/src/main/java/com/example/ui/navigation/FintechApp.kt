@@ -30,6 +30,12 @@ import com.example.ui.screens.history.HistoryScreen
 import com.example.ui.screens.history.TransactionDetailScreen
 import com.example.ui.screens.history.EditTransactionScreen
 import com.example.ui.screens.settings.SettingsScreen
+import com.example.ui.screens.wallets.WalletManagementScreen
+import com.example.ui.screens.wallets.CreateWalletScreen
+import com.example.ui.screens.categories.CategoryManagementScreen
+import com.example.ui.screens.categories.CreateCategoryScreen
+import com.example.ui.screens.savings.SavingsGoalsScreen
+import com.example.ui.screens.savings.CreateSavingsGoalScreen
 import com.example.ui.screens.statistics.StatisticsScreen
 import com.example.ui.theme.FintechTheme
 
@@ -72,7 +78,74 @@ fun FintechApp() {
                 )
             }
             composable(Screen.Settings.route) {
-                SettingsScreen()
+                SettingsScreen(
+                    onNavigateToWalletManagement = { navController.navigate(Screen.WalletManagement.route) },
+                    onNavigateToCategoryManagement = { navController.navigate(Screen.CategoryManagement.route) },
+                    onNavigateToSavingsGoals = { navController.navigate(Screen.SavingsGoals.route) }
+                )
+            }
+            composable(Screen.WalletManagement.route) {
+                WalletManagementScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateWallet = { navController.navigate(Screen.CreateWallet.route) },
+                    onNavigateToEditWallet = { walletId -> navController.navigate("${Screen.CreateWallet.route}?walletId=$walletId") }
+                )
+            }
+            composable(
+                route = "${Screen.CreateWallet.route}?walletId={walletId}",
+                arguments = listOf(navArgument("walletId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                })
+            ) { backStackEntry ->
+                val walletId = backStackEntry.arguments?.getString("walletId")
+                CreateWalletScreen(
+                    walletId = walletId,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable(Screen.CategoryManagement.route) {
+                CategoryManagementScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateCategory = { navController.navigate(Screen.CreateCategory.route) },
+                    onNavigateToEditCategory = { categoryId -> navController.navigate("${Screen.CreateCategory.route}?categoryId=$categoryId") }
+                )
+            }
+            composable(
+                route = "${Screen.CreateCategory.route}?categoryId={categoryId}",
+                arguments = listOf(navArgument("categoryId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                })
+            ) { backStackEntry ->
+                val categoryId = backStackEntry.arguments?.getString("categoryId")
+                CreateCategoryScreen(
+                    categoryId = categoryId,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable(Screen.SavingsGoals.route) {
+                SavingsGoalsScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateGoal = { navController.navigate(Screen.CreateSavingsGoal.route) },
+                    onNavigateToEditGoal = { goalId -> navController.navigate("${Screen.CreateSavingsGoal.route}?goalId=$goalId") }
+                )
+            }
+            composable(
+                route = "${Screen.CreateSavingsGoal.route}?goalId={goalId}",
+                arguments = listOf(navArgument("goalId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                })
+            ) { backStackEntry ->
+                val goalId = backStackEntry.arguments?.getString("goalId")
+                CreateSavingsGoalScreen(
+                    goalId = goalId,
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
             composable(Screen.AddBalance.route) {
                 AddBalanceScreen(onNavigateBack = { navController.popBackStack() })

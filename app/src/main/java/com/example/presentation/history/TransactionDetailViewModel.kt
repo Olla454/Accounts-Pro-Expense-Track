@@ -48,8 +48,8 @@ class TransactionDetailViewModel(
 
     val state: StateFlow<TransactionDetailState> = combine(
         transactionRepository.observeTransaction(transactionId),
-        walletRepository.observeActiveWallets(),
-        categoryRepository.observeCategories()
+        walletRepository.observeAllWallets(),
+        categoryRepository.observeAllCategories()
     ) { transaction, wallets, categories ->
         if (transaction == null) {
             TransactionDetailState.NotFound

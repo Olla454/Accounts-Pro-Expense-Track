@@ -39,6 +39,7 @@ class DashboardViewModelTest {
 
     private val walletRepository = object : WalletRepository {
         override fun observeActiveWallets() = walletsFlow
+        override fun observeAllWallets() = walletsFlow
         override fun observeWallet(walletId: String) = flowOf(null)
         override suspend fun createWallet(wallet: Wallet) = Result.success(Unit)
         override suspend fun updateWallet(wallet: Wallet) = Result.success(Unit)
@@ -59,6 +60,7 @@ class DashboardViewModelTest {
 
     private val transactionRepository = object : TransactionRepository {
         override fun observeRecentTransactions(limit: Int) = recentTransactionsFlow
+        override fun observeAllTransactions() = flowOf(emptyList<Transaction>())
         override fun observeTransaction(transactionId: String) = flowOf(null)
         override fun observeTransactionsByDateRange(startTimestamp: Long, endTimestamp: Long) = flowOf(emptyList<Transaction>())
         override fun observeTransactionsByWallet(walletId: String) = flowOf(emptyList<Transaction>())

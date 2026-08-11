@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface CategoryRepository {
     fun observeCategories(): Flow<List<Category>>
+    fun observeAllCategories(): Flow<List<Category>>
     fun observeCategory(categoryId: String): Flow<Category?>
     suspend fun createCategory(category: Category): Result<Unit>
     suspend fun updateCategory(category: Category): Result<Unit>

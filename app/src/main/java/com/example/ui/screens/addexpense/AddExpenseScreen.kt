@@ -24,6 +24,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +78,30 @@ fun AddExpenseScreen(
     val categories by viewModel.expenseCategories.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
 
+    AddExpenseContent(
+        wallets = wallets,
+        categories = categories,
+        status = status,
+        onNavigateBack = onNavigateBack,
+        onAddExpense = { amount, walletId, categoryId, title, note ->
+            viewModel.addExpense(amount, walletId, categoryId, title, note)
+        },
+        onResetStatus = { viewModel.resetStatus() },
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddExpenseContent(
+    wallets: List<com.example.domain.model.Wallet>,
+    categories: List<com.example.domain.model.Category>,
+    status: AddExpenseStatus,
+    onNavigateBack: () -> Unit,
+    onAddExpense: (Long, String, String, String, String) -> Unit,
+    onResetStatus: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     var amountStr by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
@@ -100,7 +126,7 @@ fun AddExpenseScreen(
     LaunchedEffect(status) {
         if (status is AddExpenseStatus.Success) {
             onNavigateBack()
-            viewModel.resetStatus()
+            onResetStatus()
         }
     }
 
@@ -160,43 +186,25 @@ fun AddExpenseScreen(
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 
             // Category Selector Dropdown
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { categoryDropdownExpanded = true }
-                    .padding(FintechTheme.spacing.md)
-                    .testTag("add_expense_category_selector")
+            @OptIn(ExperimentalMaterial3Api::class)
+            ExposedDropdownMenuBox(
+                expanded = categoryDropdownExpanded,
+                onExpandedChange = { categoryDropdownExpanded = !categoryDropdownExpanded },
+                modifier = Modifier.fillMaxWidth().testTag("add_expense_category_selector")
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Category",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FintechTheme.colors.textSecondary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = selectedCategory?.name ?: "Select Category",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Dropdown"
-                    )
-                }
+                OutlinedTextField(
+                    value = selectedCategory?.name ?: "Select Category",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Category") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryDropdownExpanded) },
+                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                    modifier = Modifier.menuAnchor().fillMaxWidth()
+                )
 
-                DropdownMenu(
+                ExposedDropdownMenu(
                     expanded = categoryDropdownExpanded,
-                    onDismissRequest = { categoryDropdownExpanded = false },
-                    modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 240.dp)
+                    onDismissRequest = { categoryDropdownExpanded = false }
                 ) {
                     categories.forEach { category ->
                         DropdownMenuItem(
@@ -214,43 +222,25 @@ fun AddExpenseScreen(
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 
             // Wallet Selector Dropdown
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { walletDropdownExpanded = true }
-                    .padding(FintechTheme.spacing.md)
-                    .testTag("add_expense_wallet_selector")
+            @OptIn(ExperimentalMaterial3Api::class)
+            ExposedDropdownMenuBox(
+                expanded = walletDropdownExpanded,
+                onExpandedChange = { walletDropdownExpanded = !walletDropdownExpanded },
+                modifier = Modifier.fillMaxWidth().testTag("add_expense_wallet_selector")
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Source Wallet",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FintechTheme.colors.textSecondary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = selectedWallet?.name ?: "Select Wallet",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Dropdown"
-                    )
-                }
+                OutlinedTextField(
+                    value = selectedWallet?.name ?: "Select Wallet",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Source Wallet") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = walletDropdownExpanded) },
+                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                    modifier = Modifier.menuAnchor().fillMaxWidth()
+                )
 
-                DropdownMenu(
+                ExposedDropdownMenu(
                     expanded = walletDropdownExpanded,
-                    onDismissRequest = { walletDropdownExpanded = false },
-                    modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 240.dp)
+                    onDismissRequest = { walletDropdownExpanded = false }
                 ) {
                     wallets.forEach { wallet ->
                         DropdownMenuItem(
@@ -322,13 +312,13 @@ fun AddExpenseScreen(
                 PrimaryButton(
                     text = "Add Spend",
                     onClick = {
-                        val amountMinor = com.example.domain.Money.parseFromInput(amountStr)
-                        viewModel.addExpense(
-                            amountMinor = amountMinor,
-                            walletId = selectedWalletId,
-                            categoryId = selectedCategoryId,
-                            title = title,
-                            note = note
+                        val amountMinor = com.example.domain.Money.parseFromInput(amountStr) ?: 0L
+                        onAddExpense(
+                            amountMinor,
+                            selectedWalletId,
+                            selectedCategoryId,
+                            title,
+                            note
                         )
                     },
                     modifier = Modifier

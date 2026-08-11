@@ -64,9 +64,9 @@ class DashboardViewModel(
 
             combine(
                 financialRepository.observeWalletBalance(primaryWallet.id),
-                financialRepository.observeIncomeTotal(startOfDay, endOfDay),
-                financialRepository.observeExpenseTotal(startOfDay, endOfDay),
-                financialRepository.observeSentTotal(startOfDay, endOfDay),
+                financialRepository.observeIncomeTotal(startOfDay, endOfDay + 1),
+                financialRepository.observeExpenseTotal(startOfDay, endOfDay + 1),
+                financialRepository.observeSentTotal(startOfDay, endOfDay + 1),
                 com.example.domain.DisplayCurrencyManager.displayCurrency
             ) { primaryBalance, todayIncome, todayExpense, todaySent, displayCurrency ->
                 val rate = com.example.domain.DisplayCurrencyManager.getExchangeRate(displayCurrency)

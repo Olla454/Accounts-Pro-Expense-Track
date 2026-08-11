@@ -12,6 +12,7 @@ fun CategoryEntity.toDomain(): Category {
         iconName = iconName,
         colorHex = colorHex,
         isDefault = isDefault,
+        isActive = isActive,
         createdAt = createdAt,
         updatedAt = updatedAt
     )
@@ -25,6 +26,7 @@ fun Category.toEntity(): CategoryEntity {
         iconName = iconName,
         colorHex = colorHex,
         isDefault = isDefault,
+        isActive = isActive,
         createdAt = createdAt,
         updatedAt = updatedAt
     )

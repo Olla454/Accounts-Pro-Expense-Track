@@ -28,6 +28,7 @@ class FinancialEngineTest {
     
     private val walletRepository = object : WalletRepository {
         override fun observeActiveWallets() = flowOf(wallets.values.filter { it.isActive })
+        override fun observeAllWallets() = flowOf(wallets.values.toList())
         override fun observeWallet(walletId: String) = flowOf(wallets[walletId])
         override suspend fun createWallet(wallet: Wallet) = Result.success(Unit)
         override suspend fun updateWallet(wallet: Wallet) = Result.success(Unit)
@@ -35,7 +36,8 @@ class FinancialEngineTest {
     }
     
     private val categoryRepository = object : CategoryRepository {
-        override fun observeCategories() = flowOf(categories.values.toList())
+        override fun observeCategories() = flowOf(categories.values.filter { it.isActive })
+        override fun observeAllCategories() = flowOf(categories.values.toList())
         override fun observeCategory(categoryId: String) = flowOf(categories[categoryId])
         override suspend fun createCategory(category: Category) = Result.success(Unit)
         override suspend fun updateCategory(category: Category) = Result.success(Unit)
@@ -44,6 +46,7 @@ class FinancialEngineTest {
     
     private val transactionRepository = object : TransactionRepository {
         override fun observeRecentTransactions(limit: Int) = flowOf(transactions)
+        override fun observeAllTransactions() = flowOf(transactions)
         override fun observeTransaction(transactionId: String) = flowOf(transactions.find { it.id == transactionId })
         override fun observeTransactionsByDateRange(startTimestamp: Long, endTimestamp: Long) = flowOf(transactions)
         override fun observeTransactionsByWallet(walletId: String) = flowOf(transactions)
@@ -102,8 +105,8 @@ class FinancialEngineTest {
         wallets["w2"] = Wallet("w2", "Inactive", WalletType.CASH, "BDT", false, 0L, 0L)
         wallets["w_savings"] = Wallet("w_savings", "Savings", WalletType.SAVINGS, "BDT", true, 0L, 0L)
         
-        categories["c_exp"] = Category("c_exp", "Food", CategoryType.EXPENSE, "icon", "#000", false, 0L, 0L)
-        categories["c_inc"] = Category("c_inc", "Salary", CategoryType.INCOME, "icon", "#000", false, 0L, 0L)
+        categories["c_exp"] = Category("c_exp", "Food", CategoryType.EXPENSE, "icon", "#000", false, true, 0L, 0L)
+        categories["c_inc"] = Category("c_inc", "Salary", CategoryType.INCOME, "icon", "#000", false, true, 0L, 0L)
         
         balances["w1"] = 30000L
         balances["w2"] = 0L
@@ -210,5 +213,64 @@ class FinancialEngineTest {
         )
         assertEquals("≈ $2.50", formatted)
         assertEquals(initialWallet1, balances["w1"]) // unchanged!
+    }
+
+    @Test
+    fun `Financial Integrity Matrix`() = runBlocking {
+        // Main Wallet = 30000, Savings Wallet = 10000
+        wallets["main"] = Wallet("main", "Main Wallet", WalletType.BANK, "BDT", true, 0L, 0L)
+        wallets["savings"] = Wallet("savings", "Savings Wallet", WalletType.SAVINGS, "BDT", true, 0L, 0L)
+        balances["main"] = 30_000_00L
+        balances["savings"] = 10_000_00L
+        
+        // Income +5000
+        val incomeResult = engine.addIncome(FinancialCommand.AddIncome(5_000_00L, "main", "c_inc", "Salary", null, 1L))
+        assertTrue(incomeResult is FinancialResult.Success)
+        val incomeTx = (incomeResult as FinancialResult.Success).data
+        
+        // Expense -500
+        val expenseResult = engine.addExpense(FinancialCommand.AddExpense(500_00L, "main", "c_exp", "Snacks", null, 2L))
+        assertTrue(expenseResult is FinancialResult.Success)
+        val expenseTx = (expenseResult as FinancialResult.Success).data
+        
+        // Sent -1000
+        val sentResult = engine.sendMoney(FinancialCommand.SendMoney(1_000_00L, "main", "Alice", "Gift", 3L))
+        assertTrue(sentResult is FinancialResult.Success)
+        val sentTx = (sentResult as FinancialResult.Success).data
+        
+        // Transfer Main -> Savings 2000
+        val transferResult = engine.transferToSavings(FinancialCommand.TransferToSavings(2_000_00L, "main", "savings", "Savings", 4L))
+        assertTrue(transferResult is FinancialResult.Success)
+        val transferTx = (transferResult as FinancialResult.Success).data
+        
+        // Verify balances
+        // Main: 30000 + 5000 - 500 - 1000 - 2000 = 31500
+        assertEquals(31_500_00L, balances["main"])
+        // Savings: 10000 + 2000 = 12000
+        assertEquals(12_000_00L, balances["savings"])
+        
+        // Edit Expense from 500 to 700
+        val editResult = engine.editTransaction(FinancialCommand.EditTransaction(expenseTx.id, TransactionType.EXPENSE, 700_00L, "main", null, "c_exp", "Snacks", null, null, 2L))
+        assertTrue(editResult is FinancialResult.Success)
+        
+        // Verify balance changes by 200 (Main: 31500 - 200 = 31300)
+        assertEquals(31_300_00L, balances["main"])
+        
+        // Delete Sent Money 1000
+        val deleteResult = engine.deleteTransaction(sentTx.id)
+        assertTrue(deleteResult is FinancialResult.Success)
+        
+        // Verify balance increases by 1000 (Main: 31300 + 1000 = 32300)
+        assertEquals(32_300_00L, balances["main"])
+        
+        // Delete transfer
+        val preDeleteTotal = balances.values.sum()
+        val deleteTransferResult = engine.deleteTransaction(transferTx.id)
+        assertTrue(deleteTransferResult is FinancialResult.Success)
+        
+        // Main: 32300 + 2000 = 34300, Savings: 12000 - 2000 = 10000
+        assertEquals(34_300_00L, balances["main"])
+        assertEquals(10_000_00L, balances["savings"])
+        assertEquals(preDeleteTotal, balances.values.sum())
     }
 }

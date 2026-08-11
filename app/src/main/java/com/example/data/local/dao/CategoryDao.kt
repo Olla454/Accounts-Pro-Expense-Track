@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface CategoryDao {
 
+    @Query("SELECT * FROM categories WHERE isActive = 1 ORDER BY name ASC")
+    fun observeActiveCategories(): Flow<List<CategoryEntity>>
+
     @Query("SELECT * FROM categories ORDER BY name ASC")
     fun observeAllCategories(): Flow<List<CategoryEntity>>
 

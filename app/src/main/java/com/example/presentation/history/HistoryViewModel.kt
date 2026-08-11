@@ -42,8 +42,8 @@ class HistoryViewModel(
     val transactions = combine(
         transactionRepository.observeAllTransactions(),
         _currentFilter,
-        walletRepository.observeActiveWallets(),
-        categoryRepository.observeCategories()
+        walletRepository.observeAllWallets(),
+        categoryRepository.observeAllCategories()
     ) { txs: List<Transaction>, filter: HistoryFilter, wallets: List<com.example.domain.model.Wallet>, categories: List<com.example.domain.model.Category> ->
         _status.value = HistoryStatus.Loading
         try {

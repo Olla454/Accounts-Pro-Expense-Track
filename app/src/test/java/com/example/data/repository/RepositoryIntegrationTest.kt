@@ -72,7 +72,7 @@ class RepositoryIntegrationTest {
         val w1 = Wallet("w1", "Main", WalletType.BANK, "BDT", true, 100L, 100L)
         walletRepo.createWallet(w1)
         
-        val cat = Category("c1", "Salary", CategoryType.INCOME, "icon", "#000000", false, 100L, 100L)
+        val cat = Category("c1", "Salary", CategoryType.INCOME, "icon", "#000000", false, true, 100L, 100L)
         categoryRepo.createCategory(cat)
         
         val t1 = Transaction(

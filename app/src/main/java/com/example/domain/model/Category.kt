@@ -7,6 +7,7 @@ data class Category(
     val iconName: String,
     val colorHex: String,
     val isDefault: Boolean,
+    val isActive: Boolean = true,
     val createdAt: Long,
     val updatedAt: Long
 )

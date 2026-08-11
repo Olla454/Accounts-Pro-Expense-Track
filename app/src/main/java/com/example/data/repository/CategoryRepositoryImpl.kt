@@ -14,6 +14,12 @@ class CategoryRepositoryImpl(
 ) : CategoryRepository {
 
     override fun observeCategories(): Flow<List<Category>> {
+        return categoryDao.observeActiveCategories().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
+    override fun observeAllCategories(): Flow<List<Category>> {
         return categoryDao.observeAllCategories().map { entities ->
             entities.map { it.toDomain() }
         }
