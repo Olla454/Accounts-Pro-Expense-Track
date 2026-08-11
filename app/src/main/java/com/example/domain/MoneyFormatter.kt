@@ -1,5 +1,7 @@
 package com.example.domain
 
+import com.example.domain.model.DisplayCurrency
+
 object MoneyFormatter {
 
     /**
@@ -40,6 +42,44 @@ object MoneyFormatter {
         return "$formattedRemaining,$lastThree"
     }
     
+    private fun formatThousands(numberStr: String): String {
+        val reversed = numberStr.reversed()
+        val chunked = reversed.chunked(3)
+        return chunked.joinToString(",").reversed()
+    }
+
+    /**
+     * Centralized currency conversion and formatting path.
+     * Every financial UI component observes the selected display currency.
+     */
+    fun formatDisplay(bdtAmountMinor: Long, currency: DisplayCurrency, includeSymbol: Boolean = true): String {
+        if (currency.code == "BDT") {
+            return formatMinorUnits(bdtAmountMinor, includeSymbol, "৳")
+        }
+
+        val bdtMajor = bdtAmountMinor / 100.0
+        val converted = bdtMajor * currency.rateToBdt
+        
+        val isNegative = converted < 0
+        val absConverted = Math.abs(converted)
+        
+        val formattedNumber = if (currency.decimalDigits == 0) {
+            String.format("%.0f", absConverted)
+        } else {
+            String.format("%.${currency.decimalDigits}f", absConverted)
+        }
+        
+        val parts = formattedNumber.split(".")
+        val wholePart = parts[0]
+        val decimalPart = if (parts.size > 1) "." + parts[1] else ""
+        
+        val formattedWhole = formatThousands(wholePart)
+        val sign = if (isNegative) "-" else ""
+        val symbolPrefix = if (includeSymbol) currency.symbol else ""
+        
+        return "$sign$symbolPrefix$formattedWhole$decimalPart"
+    }
+    
     /**
      * Approximates display conversion. 
      * Returns a formatted string representing the approximate converted value.
@@ -50,3 +90,4 @@ object MoneyFormatter {
         return String.format("≈ $currencySymbol%.2f", converted)
     }
 }
+

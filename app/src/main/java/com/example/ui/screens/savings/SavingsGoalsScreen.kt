@@ -182,15 +182,10 @@ fun SavingsGoalItemCard(
     modifier: Modifier = Modifier
 ) {
     val goal = goalWithProgress.goal
-    val rate = DisplayCurrencyManager.getExchangeRate(displayCurrency)
-    val symbol = DisplayCurrencyManager.getCurrencySymbol(displayCurrency)
+    val dispCurr = com.example.domain.model.DisplayCurrency.fromCode(displayCurrency)
 
     fun formatMoney(amount: Long): String {
-        return if (displayCurrency == "BDT") {
-            MoneyFormatter.formatMinorUnits(amount, symbol = symbol)
-        } else {
-            MoneyFormatter.formatDisplayConversion(Money(amount), rate, symbol)
-        }
+        return MoneyFormatter.formatDisplay(amount, dispCurr, includeSymbol = true)
     }
 
     val targetStr = formatMoney(goalWithProgress.targetAmount)

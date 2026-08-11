@@ -54,12 +54,14 @@ import com.example.presentation.addincome.AddIncomeStatus
 import com.example.presentation.addincome.AddIncomeViewModel
 import com.example.presentation.addincome.AddIncomeViewModelFactory
 import com.example.ui.components.PrimaryButton
+import com.example.ui.components.WalletSelector
 import com.example.ui.theme.FintechTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddIncomeScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToCreateWallet: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -80,20 +82,26 @@ fun AddIncomeScreen(
     var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var selectedWalletId by remember { mutableStateOf("") }
-    var selectedCategoryId by remember { mutableStateOf("") }
-    
-    var walletDropdownExpanded by remember { mutableStateOf(false) }
-    var categoryDropdownExpanded by remember { mutableStateOf(false) }
+    var categoryInput by remember { mutableStateOf("") }
 
+    var previousWallets by remember { mutableStateOf<List<com.example.domain.model.Wallet>>(emptyList()) }
     LaunchedEffect(wallets) {
-        if (wallets.isNotEmpty() && selectedWalletId.isEmpty()) {
-            selectedWalletId = wallets.first().id
+        if (wallets.isNotEmpty()) {
+            if (previousWallets.isNotEmpty()) {
+                val addedWallet = wallets.find { w -> previousWallets.none { it.id == w.id } }
+                if (addedWallet != null) {
+                    selectedWalletId = addedWallet.id
+                }
+            } else if (selectedWalletId.isEmpty()) {
+                selectedWalletId = wallets.first().id
+            }
         }
+        previousWallets = wallets
     }
 
     LaunchedEffect(categories) {
-        if (categories.isNotEmpty() && selectedCategoryId.isEmpty()) {
-            selectedCategoryId = categories.first().id
+        if (categories.isNotEmpty() && categoryInput.isEmpty()) {
+            categoryInput = categories.first().name
         }
     }
 
@@ -105,7 +113,6 @@ fun AddIncomeScreen(
     }
 
     val selectedWallet = wallets.find { it.id == selectedWalletId }
-    val selectedCategory = categories.find { it.id == selectedCategoryId }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -159,111 +166,33 @@ fun AddIncomeScreen(
 
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 
-            // Category Selector Dropdown
-            Box(
+            // Category Input Field
+            OutlinedTextField(
+                value = categoryInput,
+                onValueChange = { categoryInput = it },
+                label = { Text("Category") },
+                placeholder = { Text("Enter category") },
+                singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { categoryDropdownExpanded = true }
-                    .padding(FintechTheme.spacing.md)
-                    .testTag("add_income_category_selector")
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Category",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FintechTheme.colors.textSecondary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = selectedCategory?.name ?: "Select Category",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Dropdown"
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = categoryDropdownExpanded,
-                    onDismissRequest = { categoryDropdownExpanded = false },
-                    modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 240.dp)
-                ) {
-                    categories.forEach { category ->
-                        DropdownMenuItem(
-                            text = { Text(category.name) },
-                            onClick = {
-                                selectedCategoryId = category.id
-                                categoryDropdownExpanded = false
-                            },
-                            modifier = Modifier.testTag("category_option_${category.id}")
-                        )
-                    }
-                }
-            }
+                    .testTag("add_income_category_input"),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                )
+            )
 
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 
             // Wallet Selector Dropdown
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { walletDropdownExpanded = true }
-                    .padding(FintechTheme.spacing.md)
-                    .testTag("add_income_wallet_selector")
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Destination Wallet",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FintechTheme.colors.textSecondary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = selectedWallet?.name ?: "Select Wallet",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Dropdown"
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = walletDropdownExpanded,
-                    onDismissRequest = { walletDropdownExpanded = false },
-                    modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 240.dp)
-                ) {
-                    wallets.forEach { wallet ->
-                        DropdownMenuItem(
-                            text = { Text("${wallet.name} (${wallet.currency})") },
-                            onClick = {
-                                selectedWalletId = wallet.id
-                                walletDropdownExpanded = false
-                            },
-                            modifier = Modifier.testTag("wallet_option_${wallet.id}")
-                        )
-                    }
-                }
-            }
+            WalletSelector(
+                label = "Destination Wallet",
+                selectedWallet = selectedWallet,
+                wallets = wallets,
+                onWalletSelected = { selectedWalletId = it.id },
+                testTag = "add_income_wallet_selector",
+                onCreateWalletClick = onNavigateToCreateWallet
+            )
 
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 
@@ -326,7 +255,7 @@ fun AddIncomeScreen(
                         viewModel.addIncome(
                             amountMinor = amountMinor,
                             walletId = selectedWalletId,
-                            categoryId = selectedCategoryId,
+                            categoryInput = categoryInput,
                             title = title,
                             note = note
                         )

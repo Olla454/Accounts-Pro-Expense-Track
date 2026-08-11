@@ -354,11 +354,7 @@ fun PrimaryBalanceSurface(
     modifier: Modifier = Modifier
 ) {
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    
-    // Derived values to ensure BDT is always the primary currency
-    val rate = com.example.domain.DisplayCurrencyManager.getExchangeRate(currency)
-    val bdtBalance = if (rate != 0.0) (balance / rate).toLong() else balance
-    val bdtEarnings = if (rate != 0.0) (todayEarnings / rate).toLong() else todayEarnings
+    val currentCurrency = com.example.domain.model.DisplayCurrency.fromCode(currency)
     
     FintechCard(
         modifier = modifier
@@ -415,33 +411,31 @@ fun PrimaryBalanceSurface(
             )
             Spacer(modifier = Modifier.height(FintechTheme.spacing.xs))
             
-            // Primary BDT Amount dominates the visual hierarchy
+            // Primary Active Currency Amount dominates the visual hierarchy
             MoneyAmount(
-                amount = bdtBalance,
-                currencySymbol = "৳",
+                amount = balance,
+                currencySymbol = currentCurrency.symbol,
                 style = AmountStyle.NEUTRAL,
-                textStyle = MaterialTheme.typography.displayMedium
+                textStyle = MaterialTheme.typography.displayMedium,
+                isBdtAmount = true
             )
             
             Spacer(modifier = Modifier.height(FintechTheme.spacing.xxs))
             
-            // Secondary display currency
-            if (currency != "BDT") {
-                val secondarySymbol = com.example.domain.DisplayCurrencyManager.getCurrencySymbol(currency)
-                val formattedSecondary = com.example.domain.MoneyFormatter.formatMinorUnits(balance, includeSymbol = false)
+            // Secondary currency conversion display
+            if (!currency.equals("BDT", ignoreCase = true)) {
+                val bdtFormatted = com.example.domain.MoneyFormatter.formatMinorUnits(balance)
                 Text(
-                    text = "≈ $secondarySymbol$formattedSecondary $currency",
+                    text = "≈ $bdtFormatted BDT",
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = FintechTheme.colors.textMuted,
                     fontWeight = FontWeight.Medium
                 )
             } else {
-                // Default to USD as secondary if BDT is the active display currency
-                val usdRate = com.example.domain.DisplayCurrencyManager.getExchangeRate("USD")
-                val usdAmount = (bdtBalance * usdRate).toLong()
-                val formattedSecondary = com.example.domain.MoneyFormatter.formatMinorUnits(usdAmount, includeSymbol = false)
+                val usdCurr = com.example.domain.model.DisplayCurrency.fromCode("USD")
+                val usdFormatted = com.example.domain.MoneyFormatter.formatDisplay(balance, usdCurr, includeSymbol = true)
                 Text(
-                    text = "≈ $$formattedSecondary USD",
+                    text = "≈ $usdFormatted USD",
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = FintechTheme.colors.textMuted,
                     fontWeight = FontWeight.Medium
@@ -472,21 +466,12 @@ fun PrimaryBalanceSurface(
                     color = FintechTheme.colors.textSecondary
                 )
                 MoneyAmount(
-                    amount = bdtEarnings,
-                    currencySymbol = "৳",
+                    amount = todayEarnings,
+                    currencySymbol = currentCurrency.symbol,
                     style = AmountStyle.POSITIVE,
-                    textStyle = MaterialTheme.typography.bodySmall
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    isBdtAmount = true
                 )
-                if (currency != "BDT") {
-                    Spacer(modifier = Modifier.width(FintechTheme.spacing.xs))
-                    val secondarySymbol = com.example.domain.DisplayCurrencyManager.getCurrencySymbol(currency)
-                    val formattedSecondaryEarnings = com.example.domain.MoneyFormatter.formatMinorUnits(todayEarnings, includeSymbol = false)
-                    Text(
-                        text = "(≈ $secondarySymbol$formattedSecondaryEarnings $currency)",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = FintechTheme.colors.textMuted
-                    )
-                }
             }
         }
     }
@@ -512,16 +497,18 @@ fun DashboardQuickActions(
         // Precise start padding using 0.dp spacer and spacedBy
         Spacer(modifier = Modifier.width(0.dp))
         
+        val spendSpec = com.example.ui.components.getTransactionVisualSpec(com.example.domain.model.TransactionType.EXPENSE)
         QuickActionItem(
-            label = "Add Spend",
-            icon = Icons.Default.ArrowDownward,
-            iconColor = FintechTheme.colors.negative,
+            label = spendSpec.label,
+            icon = spendSpec.icon,
+            iconColor = spendSpec.color,
             onClick = onAddSpendingClick
         )
+        val balanceSpec = com.example.ui.components.getTransactionVisualSpec(com.example.domain.model.TransactionType.BALANCE_ADDITION)
         QuickActionItem(
-            label = "Add Balance",
-            icon = Icons.Default.AccountBalanceWallet,
-            iconColor = MaterialTheme.colorScheme.primary,
+            label = balanceSpec.label,
+            icon = balanceSpec.icon,
+            iconColor = balanceSpec.color,
             onClick = onAddTBClick
         )
         QuickActionItem(
@@ -530,16 +517,18 @@ fun DashboardQuickActions(
             iconColor = FintechTheme.colors.textPrimary,
             onClick = onSwapClick
         )
+        val incomeSpec = com.example.ui.components.getTransactionVisualSpec(com.example.domain.model.TransactionType.INCOME)
         QuickActionItem(
-            label = "Income",
-            icon = Icons.Default.ArrowUpward,
-            iconColor = FintechTheme.colors.positive,
+            label = incomeSpec.label,
+            icon = incomeSpec.icon,
+            iconColor = incomeSpec.color,
             onClick = onEarnsTodayClick
         )
+        val sendSpec = com.example.ui.components.getTransactionVisualSpec(com.example.domain.model.TransactionType.SENT_MONEY)
         QuickActionItem(
-            label = "Send",
-            icon = Icons.AutoMirrored.Filled.Send,
-            iconColor = FintechTheme.colors.savings,
+            label = sendSpec.label,
+            icon = sendSpec.icon,
+            iconColor = sendSpec.color,
             onClick = onSendsTodayClick
         )
         
@@ -673,7 +662,8 @@ fun TodaySummaryItem(
             amount = amount,
             currencySymbol = currency,
             style = style,
-            textStyle = MaterialTheme.typography.titleMedium
+            textStyle = MaterialTheme.typography.titleMedium,
+            isBdtAmount = false
         )
     }
 }
@@ -726,7 +716,8 @@ fun WalletBalanceRow(
             amount = balance,
             currencySymbol = currency,
             style = AmountStyle.NEUTRAL,
-            textStyle = MaterialTheme.typography.titleMedium
+            textStyle = MaterialTheme.typography.titleMedium,
+            isBdtAmount = false
         )
     }
 }
@@ -784,7 +775,8 @@ fun SavingsSection(
                 amount = savingsBalance,
                 currencySymbol = currency,
                 style = AmountStyle.SAVINGS,
-                textStyle = MaterialTheme.typography.titleMedium
+                textStyle = MaterialTheme.typography.titleMedium,
+                isBdtAmount = false
             )
             Spacer(modifier = Modifier.width(FintechTheme.spacing.md))
             Surface(
@@ -833,7 +825,8 @@ fun TransactionRowItem(
         amount = transaction.amount,
         amountStyle = amountStyle,
         icon = icon,
-        currencySymbol = symbol
+        currencySymbol = symbol,
+        isBdtAmount = false
     )
 }
 

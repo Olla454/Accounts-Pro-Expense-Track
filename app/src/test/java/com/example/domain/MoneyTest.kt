@@ -100,4 +100,21 @@ class MoneyTest {
         val display = MoneyFormatter.formatDisplayConversion(bdt, 0.0085, "$")
         assertEquals("≈ $255.00", display)
     }
+
+    @Test
+    fun testUniversalDisplayCurrencyFormatting() {
+        val bdtAmount = 12000L // 120.00 BDT
+        
+        // BDT formatting should preserve BDT style
+        val bdtCurrency = com.example.domain.model.DisplayCurrency.fromCode("BDT")
+        assertEquals("৳120.00", MoneyFormatter.formatDisplay(bdtAmount, bdtCurrency, includeSymbol = true))
+        
+        // USD formatting with rate 1/120.0 should be exactly $1.00
+        val usdCurrency = com.example.domain.model.DisplayCurrency.fromCode("USD")
+        assertEquals("$1.00", MoneyFormatter.formatDisplay(bdtAmount, usdCurrency, includeSymbol = true))
+        
+        // JPY formatting with rate 1.3 should be ¥156 (0 decimal digits)
+        val jpyCurrency = com.example.domain.model.DisplayCurrency.fromCode("JPY")
+        assertEquals("¥156", MoneyFormatter.formatDisplay(bdtAmount, jpyCurrency, includeSymbol = true))
+    }
 }

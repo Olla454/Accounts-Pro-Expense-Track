@@ -221,14 +221,8 @@ fun WalletItemCard(
     onRestoreClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val rate = DisplayCurrencyManager.getExchangeRate(displayCurrency)
-    val symbol = DisplayCurrencyManager.getCurrencySymbol(displayCurrency)
-    
-    val formattedBalance = if (displayCurrency == "BDT") {
-        MoneyFormatter.formatMinorUnits(balance, symbol = symbol)
-    } else {
-        MoneyFormatter.formatDisplayConversion(Money(balance), rate, symbol)
-    }
+    val dispCurr = com.example.domain.model.DisplayCurrency.fromCode(displayCurrency)
+    val formattedBalance = MoneyFormatter.formatDisplay(balance, dispCurr, includeSymbol = true)
 
     val icon = when (wallet.type) {
         WalletType.CASH -> Icons.Default.LocalAtm

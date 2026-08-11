@@ -27,6 +27,7 @@ import com.example.presentation.history.EditTransactionStatus
 import com.example.presentation.history.EditTransactionViewModel
 import com.example.presentation.history.EditTransactionViewModelFactory
 import com.example.ui.components.PrimaryButton
+import com.example.ui.components.WalletSelector
 import com.example.ui.theme.FintechTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -34,6 +35,7 @@ import com.example.ui.theme.FintechTheme
 fun EditTransactionScreen(
     transactionId: String,
     onNavigateBack: () -> Unit,
+    onNavigateToCreateWallet: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -60,24 +62,42 @@ fun EditTransactionScreen(
 
     var selectedFromWalletId by remember { mutableStateOf<String?>(null) }
     var selectedToWalletId by remember { mutableStateOf<String?>(null) }
-    var selectedCategoryId by remember { mutableStateOf<String?>(null) }
-
-    var fromWalletDropdownExpanded by remember { mutableStateOf(false) }
-    var toWalletDropdownExpanded by remember { mutableStateOf(false) }
-    var categoryDropdownExpanded by remember { mutableStateOf(false) }
+    var categoryInput by remember { mutableStateOf("") }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
+    var previousWallets by remember { mutableStateOf<List<com.example.domain.model.Wallet>>(emptyList()) }
+    LaunchedEffect(wallets) {
+        if (wallets.isNotEmpty()) {
+            if (previousWallets.isNotEmpty()) {
+                val addedWallet = wallets.find { w -> previousWallets.none { it.id == w.id } }
+                if (addedWallet != null) {
+                    if (selectedFromWalletId != null) {
+                        selectedFromWalletId = addedWallet.id
+                    }
+                    if (selectedToWalletId != null) {
+                        selectedToWalletId = addedWallet.id
+                    }
+                }
+            }
+        }
+        previousWallets = wallets
+    }
+
     // Initialize fields once transaction is loaded
-    LaunchedEffect(tx) {
+    LaunchedEffect(tx, allCategories) {
         tx?.let { transaction ->
-            amountInput = (transaction.amount / 100.0).toString()
-            titleInput = transaction.title ?: ""
-            noteInput = transaction.note ?: ""
-            recipientInput = transaction.recipient ?: ""
-            selectedFromWalletId = transaction.fromWalletId
-            selectedToWalletId = transaction.toWalletId
-            selectedCategoryId = transaction.categoryId
+            if (amountInput.isEmpty()) {
+                amountInput = (transaction.amount / 100.0).toString()
+                titleInput = transaction.title ?: ""
+                noteInput = transaction.note ?: ""
+                recipientInput = transaction.recipient ?: ""
+                selectedFromWalletId = transaction.fromWalletId
+                selectedToWalletId = transaction.toWalletId
+            }
+            if (categoryInput.isEmpty() && transaction.categoryId != null) {
+                categoryInput = allCategories.firstOrNull { it.id == transaction.categoryId }?.name ?: transaction.categoryId
+            }
         }
     }
 
@@ -210,42 +230,15 @@ fun EditTransactionScreen(
                         transaction.type == TransactionType.SAVINGS_TRANSFER
 
                 if (needsSourceWallet) {
-                    val currentFromWalletName = wallets.firstOrNull { it.id == selectedFromWalletId }?.name ?: "Select Source Wallet"
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = currentFromWalletName,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Source Wallet") },
-                            trailingIcon = { Icon(Icons.Default.ArrowDropDown, "Dropdown") },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { fromWalletDropdownExpanded = true }
-                                .testTag("edit_source_wallet_selector"),
-                            enabled = false,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                                disabledBorderColor = MaterialTheme.colorScheme.outline,
-                                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                        DropdownMenu(
-                            expanded = fromWalletDropdownExpanded,
-                            onDismissRequest = { fromWalletDropdownExpanded = false },
-                            modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 240.dp)
-                        ) {
-                            wallets.forEach { wallet ->
-                                DropdownMenuItem(
-                                    text = { Text(wallet.name) },
-                                    onClick = {
-                                        selectedFromWalletId = wallet.id
-                                        fromWalletDropdownExpanded = false
-                                    },
-                                    modifier = Modifier.testTag("edit_source_wallet_${wallet.id}")
-                                )
-                            }
-                        }
-                    }
+                    val selectedFromWallet = wallets.find { it.id == selectedFromWalletId }
+                    WalletSelector(
+                        label = "Source Wallet",
+                        selectedWallet = selectedFromWallet,
+                        wallets = wallets,
+                        onWalletSelected = { selectedFromWalletId = it.id },
+                        testTag = "edit_source_wallet_selector",
+                        onCreateWalletClick = onNavigateToCreateWallet
+                    )
                 }
 
                 // Destination Wallet Selector (Income, Balance Addition, Transfer, Savings Transfer)
@@ -255,42 +248,15 @@ fun EditTransactionScreen(
                         transaction.type == TransactionType.SAVINGS_TRANSFER
 
                 if (needsDestinationWallet) {
-                    val currentToWalletName = wallets.firstOrNull { it.id == selectedToWalletId }?.name ?: "Select Destination Wallet"
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = currentToWalletName,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Destination Wallet") },
-                            trailingIcon = { Icon(Icons.Default.ArrowDropDown, "Dropdown") },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { toWalletDropdownExpanded = true }
-                                .testTag("edit_destination_wallet_selector"),
-                            enabled = false,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                                disabledBorderColor = MaterialTheme.colorScheme.outline,
-                                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                        DropdownMenu(
-                            expanded = toWalletDropdownExpanded,
-                            onDismissRequest = { toWalletDropdownExpanded = false },
-                            modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 240.dp)
-                        ) {
-                            wallets.forEach { wallet ->
-                                DropdownMenuItem(
-                                    text = { Text(wallet.name) },
-                                    onClick = {
-                                        selectedToWalletId = wallet.id
-                                        toWalletDropdownExpanded = false
-                                    },
-                                    modifier = Modifier.testTag("edit_destination_wallet_${wallet.id}")
-                                )
-                            }
-                        }
-                    }
+                    val selectedToWallet = wallets.find { it.id == selectedToWalletId }
+                    WalletSelector(
+                        label = "Destination Wallet",
+                        selectedWallet = selectedToWallet,
+                        wallets = wallets,
+                        onWalletSelected = { selectedToWalletId = it.id },
+                        testTag = "edit_destination_wallet_selector",
+                        onCreateWalletClick = onNavigateToCreateWallet
+                    )
                 }
 
                 // Category Selector (Expense, Income)
@@ -298,42 +264,20 @@ fun EditTransactionScreen(
                         transaction.type == TransactionType.INCOME
 
                 if (needsCategory) {
-                    val currentCategoryName = filteredCategories.firstOrNull { it.id == selectedCategoryId }?.name ?: "Select Category"
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = currentCategoryName,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Category") },
-                            trailingIcon = { Icon(Icons.Default.ArrowDropDown, "Dropdown") },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { categoryDropdownExpanded = true }
-                                .testTag("edit_category_selector"),
-                            enabled = false,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                                disabledBorderColor = MaterialTheme.colorScheme.outline,
-                                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    OutlinedTextField(
+                        value = categoryInput,
+                        onValueChange = { categoryInput = it },
+                        label = { Text("Category") },
+                        placeholder = { Text("Enter category") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("edit_category_input"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                         )
-                        DropdownMenu(
-                            expanded = categoryDropdownExpanded,
-                            onDismissRequest = { categoryDropdownExpanded = false },
-                            modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 240.dp)
-                        ) {
-                            filteredCategories.forEach { category ->
-                                DropdownMenuItem(
-                                    text = { Text(category.name) },
-                                    onClick = {
-                                        selectedCategoryId = category.id
-                                        categoryDropdownExpanded = false
-                                    },
-                                    modifier = Modifier.testTag("edit_category_${category.id}")
-                                )
-                            }
-                        }
-                    }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -350,7 +294,7 @@ fun EditTransactionScreen(
                                 amountMinor = parsedAmount,
                                 fromWalletId = selectedFromWalletId,
                                 toWalletId = selectedToWalletId,
-                                categoryId = selectedCategoryId,
+                                categoryInput = categoryInput,
                                 title = titleInput,
                                 recipient = recipientInput,
                                 note = noteInput,

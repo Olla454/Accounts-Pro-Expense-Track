@@ -55,12 +55,14 @@ import com.example.presentation.addbalance.AddBalanceStatus
 import com.example.presentation.addbalance.AddBalanceViewModel
 import com.example.presentation.addbalance.AddBalanceViewModelFactory
 import com.example.ui.components.PrimaryButton
+import com.example.ui.components.WalletSelector
 import com.example.ui.theme.FintechTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddBalanceScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToCreateWallet: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -81,11 +83,19 @@ fun AddBalanceScreen(
     var selectedWalletId by remember { mutableStateOf("") }
     var dropdownExpanded by remember { mutableStateOf(false) }
 
-    // Auto-select first wallet
+    var previousWallets by remember { mutableStateOf<List<com.example.domain.model.Wallet>>(emptyList()) }
     LaunchedEffect(wallets) {
-        if (wallets.isNotEmpty() && selectedWalletId.isEmpty()) {
-            selectedWalletId = wallets.first().id
+        if (wallets.isNotEmpty()) {
+            if (previousWallets.isNotEmpty()) {
+                val addedWallet = wallets.find { w -> previousWallets.none { it.id == w.id } }
+                if (addedWallet != null) {
+                    selectedWalletId = addedWallet.id
+                }
+            } else if (selectedWalletId.isEmpty()) {
+                selectedWalletId = wallets.first().id
+            }
         }
+        previousWallets = wallets
     }
 
     // Handle navigation back on successful insertion
@@ -151,56 +161,14 @@ fun AddBalanceScreen(
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 
             // Wallet Selector Dropdown
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { dropdownExpanded = true }
-                    .padding(FintechTheme.spacing.md)
-                    .testTag("add_balance_wallet_selector")
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Target Wallet",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FintechTheme.colors.textSecondary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = selectedWallet?.name ?: "Select Wallet",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Dropdown"
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = dropdownExpanded,
-                    onDismissRequest = { dropdownExpanded = false },
-                    modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 240.dp)
-                ) {
-                    wallets.forEach { wallet ->
-                        DropdownMenuItem(
-                            text = { Text("${wallet.name} (${wallet.currency})") },
-                            onClick = {
-                                selectedWalletId = wallet.id
-                                dropdownExpanded = false
-                            },
-                            modifier = Modifier.testTag("wallet_option_${wallet.id}")
-                        )
-                    }
-                }
-            }
+            WalletSelector(
+                label = "Target Wallet",
+                selectedWallet = selectedWallet,
+                wallets = wallets,
+                onWalletSelected = { selectedWalletId = it.id },
+                testTag = "add_balance_wallet_selector",
+                onCreateWalletClick = onNavigateToCreateWallet
+            )
 
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 

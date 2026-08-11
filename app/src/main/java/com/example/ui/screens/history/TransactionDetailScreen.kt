@@ -195,11 +195,10 @@ fun TransactionDetailScreen(
 
                         // Secondary currency conversion display
                         if (displayCurrency != "BDT") {
-                            val rate = DisplayCurrencyManager.getExchangeRate(displayCurrency)
-                            val secondarySymbol = DisplayCurrencyManager.getCurrencySymbol(displayCurrency)
-                            val secondaryFormatted = MoneyFormatter.formatDisplayConversion(Money(tx.amount), rate, secondarySymbol)
+                            val dispCurr = com.example.domain.model.DisplayCurrency.fromCode(displayCurrency)
+                            val secondaryFormatted = MoneyFormatter.formatDisplay(tx.amount, dispCurr, includeSymbol = true)
                             Text(
-                                text = secondaryFormatted,
+                                text = "≈ $secondaryFormatted",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = FintechTheme.colors.textSecondary,
                                 modifier = Modifier.padding(top = 4.dp).testTag("detail_amount_secondary")

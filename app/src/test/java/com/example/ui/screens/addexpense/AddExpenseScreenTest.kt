@@ -53,7 +53,8 @@ class AddExpenseScreenTest {
                         selectedWalletId = walletId
                         selectedCategoryId = categoryId
                     },
-                    onResetStatus = {}
+                    onResetStatus = {},
+                    onNavigateToCreateWallet = {}
                 )
             }
         }
@@ -62,15 +63,15 @@ class AddExpenseScreenTest {
         composeTestRule.onNodeWithText("Source Wallet").performClick()
 
         // Verify all three wallets are present in the popup
-        composeTestRule.onNodeWithText("Main Wallet (BDT)").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Savings Wallet (BDT)").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Pocket Money (BDT)").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("wallet_option_w1").assertExists()
+        composeTestRule.onNodeWithTag("wallet_option_w2").assertExists()
+        composeTestRule.onNodeWithTag("wallet_option_w3").assertExists()
 
         // Select the third wallet
-        composeTestRule.onNodeWithText("Pocket Money (BDT)").performClick()
+        composeTestRule.onNodeWithTag("wallet_option_w3").performClick()
 
         // Verify the UI shows the new selection
-        composeTestRule.onNodeWithText("Pocket Money").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Pocket Money (BDT)").assertIsDisplayed()
 
         // Submit the form
         composeTestRule.onNodeWithTag("add_expense_amount_input").performClick()

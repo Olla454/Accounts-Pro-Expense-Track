@@ -1,5 +1,8 @@
 package com.example.ui.screens.swap
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.firstOrNull
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,14 +49,12 @@ fun SwapScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val displayCurrency by DisplayCurrencyManager.displayCurrency.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val appContainer = (context.applicationContext as com.example.MyApplication).container
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    val currencies = listOf(
-        CurrencyOption("BDT", "Bangladeshi Taka", "৳", "1.0"),
-        CurrencyOption("USD", "US Dollar", "$", "120.00 BDT"),
-        CurrencyOption("EUR", "Euro", "€", "130.00 BDT"),
-        CurrencyOption("GBP", "British Pound", "£", "150.00 BDT")
-    )
+    val displayCurrency by DisplayCurrencyManager.displayCurrency.collectAsStateWithLifecycle()
+    val currencies = com.example.domain.model.DisplayCurrency.SUPPORTED_CURRENCIES
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -86,7 +87,7 @@ fun SwapScreen(
                 .padding(FintechTheme.spacing.md)
         ) {
             Text(
-                text = "Select display currency. This changes the visual representation of all balances without mutating the underlying BDT transaction ledger.",
+                text = "Select display currency. This changes the visual presentation of all balances without mutating the underlying BDT transaction ledger.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = FintechTheme.colors.textSecondary,
                 modifier = Modifier.padding(bottom = FintechTheme.spacing.lg)
@@ -96,12 +97,16 @@ fun SwapScreen(
                 verticalArrangement = Arrangement.spacedBy(FintechTheme.spacing.md)
             ) {
                 items(currencies) { currency ->
-                    val isSelected = currency.code == displayCurrency
+                    val isSelected = currency.code.equals(displayCurrency, ignoreCase = true)
                     CurrencyRowItem(
                         currency = currency,
                         isSelected = isSelected,
                         onClick = {
                             DisplayCurrencyManager.setDisplayCurrency(currency.code)
+                            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                val currentSettings = appContainer.settingsRepository.observeSettings().firstOrNull() ?: com.example.domain.model.AppSettings()
+                                appContainer.settingsRepository.saveSettings(currentSettings.copy(displayCurrency = currency.code))
+                            }
                             onNavigateBack()
                         },
                         modifier = Modifier.testTag("currency_option_${currency.code}")
@@ -112,16 +117,9 @@ fun SwapScreen(
     }
 }
 
-data class CurrencyOption(
-    val code: String,
-    val name: String,
-    val symbol: String,
-    val rate: String
-)
-
 @Composable
 fun CurrencyRowItem(
-    currency: CurrencyOption,
+    currency: com.example.domain.model.DisplayCurrency,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -169,7 +167,7 @@ fun CurrencyRowItem(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Rate: 1 ${currency.code} = ${currency.rate}",
+                    text = "Rate: ${currency.rateDescription}",
                     style = MaterialTheme.typography.bodySmall,
                     color = FintechTheme.colors.textSecondary
                 )

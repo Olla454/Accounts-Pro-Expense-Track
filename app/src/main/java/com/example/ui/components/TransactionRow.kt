@@ -30,7 +30,9 @@ fun TransactionRow(
     amountStyle: AmountStyle,
     icon: ImageVector,
     modifier: Modifier = Modifier,
-    currencySymbol: String = "৳"
+    iconTint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    currencySymbol: String? = null,
+    isBdtAmount: Boolean = true
 ) {
     Row(
         modifier = modifier
@@ -49,7 +51,7 @@ fun TransactionRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = iconTint,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -83,7 +85,8 @@ fun TransactionRow(
             amount = amount,
             style = amountStyle,
             textStyle = MaterialTheme.typography.bodyLarge,
-            currencySymbol = currencySymbol
+            currencySymbol = currencySymbol,
+            isBdtAmount = isBdtAmount
         )
     }
 }

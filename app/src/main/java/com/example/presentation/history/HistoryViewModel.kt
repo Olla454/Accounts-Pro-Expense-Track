@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+import kotlinx.coroutines.flow.map
+
 enum class HistoryFilter {
     ALL, INCOME, EXPENSE, SENT, TRANSFER
 }
@@ -33,19 +35,15 @@ class HistoryViewModel(
     private val categoryRepository: CategoryRepository
 ) : ViewModel() {
 
-    private val _status = MutableStateFlow<HistoryStatus>(HistoryStatus.Loading)
-    val status: StateFlow<HistoryStatus> = _status.asStateFlow()
-
     private val _currentFilter = MutableStateFlow(HistoryFilter.ALL)
     val currentFilter: StateFlow<HistoryFilter> = _currentFilter.asStateFlow()
 
-    val transactions = combine(
+    val uiState: StateFlow<HistoryUiState> = combine(
         transactionRepository.observeAllTransactions(),
         _currentFilter,
         walletRepository.observeAllWallets(),
         categoryRepository.observeAllCategories()
     ) { txs: List<Transaction>, filter: HistoryFilter, wallets: List<com.example.domain.model.Wallet>, categories: List<com.example.domain.model.Category> ->
-        _status.value = HistoryStatus.Loading
         try {
             val filtered = txs.filter { tx ->
                 when (filter) {
@@ -60,7 +58,6 @@ class HistoryViewModel(
             val walletMap = wallets.associateBy { it.id }
             val categoryMap = categories.associateBy { it.id }
             
-            // Map into UI items and group
             val uiItems = filtered.map { tx ->
                 val fromWallet = tx.fromWalletId?.let { walletMap[it] }
                 val toWallet = tx.toWalletId?.let { walletMap[it] }
@@ -77,18 +74,33 @@ class HistoryViewModel(
             
             val grouped = uiItems.groupBy { it.dateGroup }
             
-            _status.value = HistoryStatus.Success
-            grouped
+            HistoryUiState(status = HistoryStatus.Success, transactionsMap = grouped)
         } catch (e: Exception) {
-            _status.value = HistoryStatus.Error("Failed to load history")
-            emptyMap()
+            HistoryUiState(status = HistoryStatus.Error("Failed to load history"), transactionsMap = emptyMap())
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = HistoryUiState(status = HistoryStatus.Loading)
+    )
+
+    val status: StateFlow<HistoryStatus> = uiState
+        .map { it.status }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, HistoryStatus.Loading)
+
+    val transactions: StateFlow<Map<String, List<TransactionUiItem>>> = uiState
+        .map { it.transactionsMap }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     fun setFilter(filter: HistoryFilter) {
         _currentFilter.value = filter
     }
 }
+
+data class HistoryUiState(
+    val status: HistoryStatus = HistoryStatus.Loading,
+    val transactionsMap: Map<String, List<TransactionUiItem>> = emptyMap()
+)
 
 data class TransactionUiItem(
     val transaction: Transaction,

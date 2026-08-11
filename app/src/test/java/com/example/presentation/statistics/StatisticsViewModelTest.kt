@@ -235,4 +235,28 @@ class StatisticsViewModelTest {
         assertEquals(5000L, breakdown.totalAmount)
         assertEquals(100.0f, breakdown.percentage, 0.01f)
     }
+
+    @Test
+    fun testTrendPointsAggregationToday() = runTest(testDispatcher) {
+        viewModel.setPeriod(StatisticsPeriod.TODAY)
+        val now = Instant.now().toEpochMilli() // Use current time instead of start of day for simplicity, as it's TODAY
+        transactionsFlow.value = listOf(
+            Transaction("t1", TransactionType.INCOME, 1000L, "w1", null, null, null, null, "Note 1", now, now, now),
+            Transaction("t2", TransactionType.EXPENSE, 2000L, "w1", null, null, null, null, "Note 2", now + 3600000, now, now)
+        )
+
+        val state = viewModel.uiState.first { !it.isLoading && it.trendPoints.isNotEmpty() }
+        assertEquals(24, state.trendPoints.size)
+    }
+
+    @Test
+    fun testTrendPointsAggregationWeek() = runTest(testDispatcher) {
+        viewModel.setPeriod(StatisticsPeriod.THIS_WEEK)
+        val now = Instant.now().toEpochMilli()
+        transactionsFlow.value = listOf(
+            Transaction("t1", TransactionType.SENT_MONEY, 3000L, "w1", "w2", null, null, null, "", now, now, now)
+        )
+        val state = viewModel.uiState.first { !it.isLoading && it.trendPoints.isNotEmpty() }
+        assertEquals(7, state.trendPoints.size)
+    }
 }

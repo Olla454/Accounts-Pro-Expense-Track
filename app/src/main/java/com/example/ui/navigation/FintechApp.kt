@@ -144,20 +144,33 @@ fun FintechApp() {
                 val goalId = backStackEntry.arguments?.getString("goalId")
                 CreateSavingsGoalScreen(
                     goalId = goalId,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateWallet = { navController.navigate(Screen.CreateWallet.route) }
                 )
             }
             composable(Screen.AddBalance.route) {
-                AddBalanceScreen(onNavigateBack = { navController.popBackStack() })
+                AddBalanceScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateWallet = { navController.navigate(Screen.CreateWallet.route) }
+                )
             }
             composable(Screen.AddExpense.route) {
-                AddExpenseScreen(onNavigateBack = { navController.popBackStack() })
+                AddExpenseScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateWallet = { navController.navigate(Screen.CreateWallet.route) }
+                )
             }
             composable(Screen.AddIncome.route) {
-                AddIncomeScreen(onNavigateBack = { navController.popBackStack() })
+                AddIncomeScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateWallet = { navController.navigate(Screen.CreateWallet.route) }
+                )
             }
             composable(Screen.SendMoney.route) {
-                SendMoneyScreen(onNavigateBack = { navController.popBackStack() })
+                SendMoneyScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateWallet = { navController.navigate(Screen.CreateWallet.route) }
+                )
             }
             composable(Screen.Swap.route) {
                 SwapScreen(onNavigateBack = { navController.popBackStack() })
@@ -180,7 +193,8 @@ fun FintechApp() {
                 val transactionId = backStackEntry.arguments?.getString("transactionId") ?: return@composable
                 EditTransactionScreen(
                     transactionId = transactionId,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateWallet = { navController.navigate(Screen.CreateWallet.route) }
                 )
             }
         }

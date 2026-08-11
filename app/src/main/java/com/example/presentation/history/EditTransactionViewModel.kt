@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+import java.util.UUID
+
 sealed interface EditTransactionStatus {
     object Idle : EditTransactionStatus
     object Loading : EditTransactionStatus
@@ -64,11 +66,38 @@ class EditTransactionViewModel(
         }
     }
 
+    private suspend fun resolveCategoryId(input: String?, type: CategoryType?): String? {
+        if (input.isNullOrBlank()) return null
+        val trimmed = input.trim()
+        val currentCategories = categoryRepository.observeCategories().first()
+        val matchById = currentCategories.find { it.id == trimmed }
+        if (matchById != null) return matchById.id
+
+        val catType = type ?: CategoryType.EXPENSE
+        val matchByName = currentCategories.find { it.name.equals(trimmed, ignoreCase = true) && it.type == catType }
+        if (matchByName != null) return matchByName.id
+
+        val newId = UUID.randomUUID().toString()
+        val newCategory = Category(
+            id = newId,
+            name = trimmed,
+            type = catType,
+            iconName = "category",
+            colorHex = "#6366F1",
+            isDefault = false,
+            isActive = true,
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        categoryRepository.createCategory(newCategory)
+        return newId
+    }
+
     fun editTransaction(
         amountMinor: Long?,
         fromWalletId: String?,
         toWalletId: String?,
-        categoryId: String?,
+        categoryInput: String?,
         title: String?,
         recipient: String?,
         note: String?,
@@ -88,8 +117,8 @@ class EditTransactionViewModel(
                     _status.value = EditTransactionStatus.Error("Please select a source wallet.")
                     return
                 }
-                if (categoryId.isNullOrBlank()) {
-                    _status.value = EditTransactionStatus.Error("Please select a category.")
+                if (categoryInput.isNullOrBlank()) {
+                    _status.value = EditTransactionStatus.Error("Please enter a category.")
                     return
                 }
             }
@@ -98,8 +127,8 @@ class EditTransactionViewModel(
                     _status.value = EditTransactionStatus.Error("Please select a destination wallet.")
                     return
                 }
-                if (categoryId.isNullOrBlank()) {
-                    _status.value = EditTransactionStatus.Error("Please select a category.")
+                if (categoryInput.isNullOrBlank()) {
+                    _status.value = EditTransactionStatus.Error("Please enter a category.")
                     return
                 }
             }
@@ -121,7 +150,7 @@ class EditTransactionViewModel(
             }
             TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> {
                 if (fromWalletId.isNullOrBlank() || toWalletId.isNullOrBlank()) {
-                    _status.value = EditTransactionStatus.Error("Please select both source and destination wallets.")
+                    _status.value = EditTransactionStatus.Error("Please select source and destination wallets.")
                     return
                 }
                 if (fromWalletId == toWalletId) {
@@ -134,13 +163,16 @@ class EditTransactionViewModel(
         _status.value = EditTransactionStatus.Loading
 
         viewModelScope.launch {
+            val catType = if (tx.type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
+            val resolvedCategoryId = resolveCategoryId(categoryInput, catType)
+
             val command = FinancialCommand.EditTransaction(
                 transactionId = transactionId,
                 type = tx.type,
                 amount = amountMinor,
                 fromWalletId = fromWalletId,
                 toWalletId = toWalletId,
-                categoryId = categoryId,
+                categoryId = resolvedCategoryId,
                 title = if (title.isNullOrBlank()) tx.type.name.lowercase().replaceFirstChar { it.uppercase() } else title,
                 recipient = recipient,
                 note = note,

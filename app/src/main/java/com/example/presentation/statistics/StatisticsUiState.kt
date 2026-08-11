@@ -20,7 +20,8 @@ data class TrendPoint(
     val label: String,
     val income: Long,
     val expense: Long,
-    val sent: Long
+    val sent: Long,
+    val balanceAdded: Long = 0L
 )
 
 data class StatisticsUiState(

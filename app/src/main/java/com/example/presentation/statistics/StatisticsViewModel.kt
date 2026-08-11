@@ -209,35 +209,36 @@ class StatisticsViewModel(
         val filteredTxs = transactions.filter {
             it.type == TransactionType.EXPENSE ||
             it.type == TransactionType.INCOME ||
-            it.type == TransactionType.SENT_MONEY
+            it.type == TransactionType.SENT_MONEY ||
+            it.type == TransactionType.BALANCE_ADDITION
         }
 
         return when (period) {
             StatisticsPeriod.TODAY -> {
-                // Today: 6 intervals of 4 hours
-                val blocks = List(6) { index ->
-                    val blockStartHour = index * 4
-                    val blockEndHour = blockStartHour + 3
-                    val label = when (index) {
-                        0 -> "12-4 AM"
-                        1 -> "4-8 AM"
-                        2 -> "8-12 PM"
-                        3 -> "12-4 PM"
-                        4 -> "4-8 PM"
-                        5 -> "8-12 AM"
-                        else -> ""
+                // Today: 24 hourly buckets
+                List(24) { hour ->
+                    val label = when (hour) {
+                        0 -> "12 AM"
+                        4 -> "4 AM"
+                        8 -> "8 AM"
+                        12 -> "12 PM"
+                        16 -> "4 PM"
+                        20 -> "8 PM"
+                        else -> "" // empty label for unsampled
                     }
                     var inc = 0L
                     var exp = 0L
                     var snt = 0L
+                    var add = 0L
                     
                     filteredTxs.forEach { tx ->
                         val zdt = Instant.ofEpochMilli(tx.timestamp).atZone(zoneId)
-                        if (zdt.hour in blockStartHour..blockEndHour) {
+                        if (zdt.hour == hour) {
                             when (tx.type) {
                                 TransactionType.INCOME -> inc += tx.amount
                                 TransactionType.EXPENSE -> exp += tx.amount
                                 TransactionType.SENT_MONEY -> snt += tx.amount
+                                TransactionType.BALANCE_ADDITION -> add += tx.amount
                                 else -> {}
                             }
                         }
@@ -246,10 +247,10 @@ class StatisticsViewModel(
                         label = label,
                         income = (inc.toDouble() * rate).toLong(),
                         expense = (exp.toDouble() * rate).toLong(),
-                        sent = (snt.toDouble() * rate).toLong()
+                        sent = (snt.toDouble() * rate).toLong(),
+                        balanceAdded = (add.toDouble() * rate).toLong()
                     )
                 }
-                blocks
             }
             StatisticsPeriod.THIS_WEEK -> {
                 // Mon to Sun (1 to 7)
@@ -259,6 +260,7 @@ class StatisticsViewModel(
                     var inc = 0L
                     var exp = 0L
                     var snt = 0L
+                    var add = 0L
                     
                     filteredTxs.forEach { tx ->
                         val zdt = Instant.ofEpochMilli(tx.timestamp).atZone(zoneId)
@@ -267,6 +269,7 @@ class StatisticsViewModel(
                                 TransactionType.INCOME -> inc += tx.amount
                                 TransactionType.EXPENSE -> exp += tx.amount
                                 TransactionType.SENT_MONEY -> snt += tx.amount
+                                TransactionType.BALANCE_ADDITION -> add += tx.amount
                                 else -> {}
                             }
                         }
@@ -275,13 +278,13 @@ class StatisticsViewModel(
                         label = labels[index],
                         income = (inc.toDouble() * rate).toLong(),
                         expense = (exp.toDouble() * rate).toLong(),
-                        sent = (snt.toDouble() * rate).toLong()
+                        sent = (snt.toDouble() * rate).toLong(),
+                        balanceAdded = (add.toDouble() * rate).toLong()
                     )
                 }
             }
             StatisticsPeriod.THIS_MONTH -> {
                 // Group by day of the month.
-                // Let's find max day in the current month to be exact
                 val nowZdt = Instant.ofEpochMilli(start).atZone(zoneId)
                 val maxDay = nowZdt.toLocalDate().lengthOfMonth()
                 
@@ -290,6 +293,7 @@ class StatisticsViewModel(
                     var inc = 0L
                     var exp = 0L
                     var snt = 0L
+                    var add = 0L
                     
                     filteredTxs.forEach { tx ->
                         val zdt = Instant.ofEpochMilli(tx.timestamp).atZone(zoneId)
@@ -298,6 +302,7 @@ class StatisticsViewModel(
                                 TransactionType.INCOME -> inc += tx.amount
                                 TransactionType.EXPENSE -> exp += tx.amount
                                 TransactionType.SENT_MONEY -> snt += tx.amount
+                                TransactionType.BALANCE_ADDITION -> add += tx.amount
                                 else -> {}
                             }
                         }
@@ -306,7 +311,8 @@ class StatisticsViewModel(
                         label = dayVal.toString(),
                         income = (inc.toDouble() * rate).toLong(),
                         expense = (exp.toDouble() * rate).toLong(),
-                        sent = (snt.toDouble() * rate).toLong()
+                        sent = (snt.toDouble() * rate).toLong(),
+                        balanceAdded = (add.toDouble() * rate).toLong()
                     )
                 }
             }
@@ -317,6 +323,7 @@ class StatisticsViewModel(
                     var inc = 0L
                     var exp = 0L
                     var snt = 0L
+                    var add = 0L
                     
                     filteredTxs.forEach { tx ->
                         val zdt = Instant.ofEpochMilli(tx.timestamp).atZone(zoneId)
@@ -325,6 +332,7 @@ class StatisticsViewModel(
                                 TransactionType.INCOME -> inc += tx.amount
                                 TransactionType.EXPENSE -> exp += tx.amount
                                 TransactionType.SENT_MONEY -> snt += tx.amount
+                                TransactionType.BALANCE_ADDITION -> add += tx.amount
                                 else -> {}
                             }
                         }
@@ -333,7 +341,8 @@ class StatisticsViewModel(
                         label = labels[index],
                         income = (inc.toDouble() * rate).toLong(),
                         expense = (exp.toDouble() * rate).toLong(),
-                        sent = (snt.toDouble() * rate).toLong()
+                        sent = (snt.toDouble() * rate).toLong(),
+                        balanceAdded = (add.toDouble() * rate).toLong()
                     )
                 }
             }

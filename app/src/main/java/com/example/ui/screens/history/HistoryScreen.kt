@@ -203,14 +203,10 @@ fun HistoryScreen(
                                         TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> AmountStyle.NEUTRAL
                                     }
                                     
-                                    val icon = when (uiItem.transaction.type) {
-                                        TransactionType.INCOME -> Icons.Default.ArrowDownward
-                                        TransactionType.EXPENSE -> Icons.Default.ArrowUpward
-                                        TransactionType.SENT_MONEY -> Icons.AutoMirrored.Filled.Send
-                                        TransactionType.TRANSFER -> Icons.AutoMirrored.Filled.CompareArrows
-                                        TransactionType.SAVINGS_TRANSFER -> Icons.Default.Savings
-                                        TransactionType.BALANCE_ADDITION -> Icons.Default.Add
-                                    }
+                                    val visualSpec = com.example.ui.components.getTransactionVisualSpec(uiItem.transaction.type)
+                                    val icon = visualSpec.icon
+                                    val iconTint = visualSpec.color
+                                    val typeLabel = visualSpec.label
                                     
                                     val subtitle = when (uiItem.transaction.type) {
                                         TransactionType.EXPENSE -> uiItem.categoryName ?: uiItem.transaction.note ?: "Expense"
@@ -220,12 +216,20 @@ fun HistoryScreen(
                                         TransactionType.BALANCE_ADDITION -> "Balance Added"
                                     }
                                     
+                                    val transactionTitle = uiItem.transaction.title
+                                    val finalSubtitle = if (!transactionTitle.isNullOrBlank()) {
+                                        "$transactionTitle${if (subtitle.isNotBlank() && subtitle != "Expense" && subtitle != "Income" && subtitle != "Balance Added") " • $subtitle" else ""}"
+                                    } else {
+                                        subtitle
+                                    }
+                                    
                                     TransactionRow(
-                                        title = uiItem.transaction.title.takeUnless { it.isNullOrBlank() } ?: uiItem.transaction.type.name.lowercase().replaceFirstChar { it.uppercase() }.replace("_", " "),
-                                        subtitle = subtitle,
+                                        title = typeLabel,
+                                        subtitle = finalSubtitle,
                                         amount = uiItem.transaction.amount,
                                         amountStyle = amountStyle,
                                         icon = icon,
+                                        iconTint = iconTint,
                                         currencySymbol = currencySymbol,
                                         modifier = Modifier
                                             .clickable { onTransactionClick(uiItem.transaction.id) }

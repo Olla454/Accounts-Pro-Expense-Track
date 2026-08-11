@@ -54,12 +54,14 @@ import com.example.presentation.sendmoney.SendMoneyStatus
 import com.example.presentation.sendmoney.SendMoneyViewModel
 import com.example.presentation.sendmoney.SendMoneyViewModelFactory
 import com.example.ui.components.PrimaryButton
+import com.example.ui.components.WalletSelector
 import com.example.ui.theme.FintechTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SendMoneyScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToCreateWallet: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -81,10 +83,19 @@ fun SendMoneyScreen(
     
     var walletDropdownExpanded by remember { mutableStateOf(false) }
 
+    var previousWallets by remember { mutableStateOf<List<com.example.domain.model.Wallet>>(emptyList()) }
     LaunchedEffect(wallets) {
-        if (wallets.isNotEmpty() && selectedWalletId.isEmpty()) {
-            selectedWalletId = wallets.first().id
+        if (wallets.isNotEmpty()) {
+            if (previousWallets.isNotEmpty()) {
+                val addedWallet = wallets.find { w -> previousWallets.none { it.id == w.id } }
+                if (addedWallet != null) {
+                    selectedWalletId = addedWallet.id
+                }
+            } else if (selectedWalletId.isEmpty()) {
+                selectedWalletId = wallets.first().id
+            }
         }
+        previousWallets = wallets
     }
 
     LaunchedEffect(status) {
@@ -149,56 +160,14 @@ fun SendMoneyScreen(
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 
             // Wallet Selector Dropdown
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { walletDropdownExpanded = true }
-                    .padding(FintechTheme.spacing.md)
-                    .testTag("send_money_wallet_selector")
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Source Wallet",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FintechTheme.colors.textSecondary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = selectedWallet?.name ?: "Select Wallet",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Dropdown"
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = walletDropdownExpanded,
-                    onDismissRequest = { walletDropdownExpanded = false },
-                    modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 240.dp)
-                ) {
-                    wallets.forEach { wallet ->
-                        DropdownMenuItem(
-                            text = { Text("${wallet.name} (${wallet.currency})") },
-                            onClick = {
-                                selectedWalletId = wallet.id
-                                walletDropdownExpanded = false
-                            },
-                            modifier = Modifier.testTag("wallet_option_${wallet.id}")
-                        )
-                    }
-                }
-            }
+            WalletSelector(
+                label = "Source Wallet",
+                selectedWallet = selectedWallet,
+                wallets = wallets,
+                onWalletSelected = { selectedWalletId = it.id },
+                testTag = "send_money_wallet_selector",
+                onCreateWalletClick = onNavigateToCreateWallet
+            )
 
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 

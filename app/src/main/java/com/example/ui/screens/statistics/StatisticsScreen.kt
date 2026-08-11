@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -95,7 +96,8 @@ fun StatisticsContent(
                                 amount = uiState.totalAssets,
                                 style = AmountStyle.NEUTRAL,
                                 textStyle = MaterialTheme.typography.bodySmall,
-                                currencySymbol = currencySymbol
+                                currencySymbol = currencySymbol,
+                                isBdtAmount = false
                             )
                         }
                     }
@@ -177,7 +179,11 @@ fun StatisticsContent(
 
             // Trend Chart
             item {
-                TrendChartSection(trendPoints = uiState.trendPoints, period = uiState.period)
+                TrendChartSection(
+                    trendPoints = uiState.trendPoints,
+                    period = uiState.period,
+                    displayCurrency = uiState.displayCurrency
+                )
             }
 
             // Expense Breakdown
@@ -277,7 +283,8 @@ fun SummarySection(
                     amount = uiState.netMovement,
                     style = style,
                     textStyle = MaterialTheme.typography.headlineMedium,
-                    currencySymbol = currencySymbol
+                    currencySymbol = currencySymbol,
+                    isBdtAmount = false
                 )
             }
 
@@ -301,7 +308,8 @@ fun SummarySection(
                         amount = uiState.totalIncome,
                         style = AmountStyle.POSITIVE,
                         textStyle = MaterialTheme.typography.titleMedium,
-                        currencySymbol = currencySymbol
+                        currencySymbol = currencySymbol,
+                        isBdtAmount = false
                     )
                 }
 
@@ -316,7 +324,8 @@ fun SummarySection(
                         amount = uiState.totalExpense,
                         style = AmountStyle.NEGATIVE,
                         textStyle = MaterialTheme.typography.titleMedium,
-                        currencySymbol = currencySymbol
+                        currencySymbol = currencySymbol,
+                        isBdtAmount = false
                     )
                 }
             }
@@ -338,7 +347,8 @@ fun SummarySection(
                         amount = uiState.totalSent,
                         style = AmountStyle.NEUTRAL,
                         textStyle = MaterialTheme.typography.titleMedium,
-                        currencySymbol = currencySymbol
+                        currencySymbol = currencySymbol,
+                        isBdtAmount = false
                     )
                 }
 
@@ -353,7 +363,8 @@ fun SummarySection(
                         amount = uiState.balanceAdded,
                         style = AmountStyle.SAVINGS,
                         textStyle = MaterialTheme.typography.titleMedium,
-                        currencySymbol = currencySymbol
+                        currencySymbol = currencySymbol,
+                        isBdtAmount = false
                     )
                 }
             }
@@ -361,197 +372,7 @@ fun SummarySection(
     }
 }
 
-@Composable
-fun TrendChartSection(
-    trendPoints: List<TrendPoint>,
-    period: StatisticsPeriod,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = "Trend Analytics",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = FintechTheme.colors.textPrimary,
-        modifier = Modifier.padding(horizontal = FintechTheme.spacing.md, vertical = FintechTheme.spacing.xs)
-    )
 
-    FintechCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = FintechTheme.spacing.md, vertical = FintechTheme.spacing.xs)
-    ) {
-        Column(
-            modifier = Modifier.padding(FintechTheme.spacing.md)
-        ) {
-            // Chart Legend
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LegendItem(color = FintechTheme.colors.positive, label = "Income")
-                Spacer(modifier = Modifier.width(FintechTheme.spacing.sm))
-                LegendItem(color = FintechTheme.colors.negative, label = "Expense")
-                Spacer(modifier = Modifier.width(FintechTheme.spacing.sm))
-                LegendItem(color = FintechTheme.colors.textMuted, label = "Sent")
-            }
-
-            Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
-
-            // Chart Canvas
-            val scrollState = rememberScrollState()
-            val isScrollable = period == StatisticsPeriod.THIS_MONTH
-            val chartWidthModifier = if (isScrollable) {
-                Modifier.width((trendPoints.size * 28).dp)
-            } else {
-                Modifier.fillMaxWidth()
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(if (isScrollable) Modifier.horizontalScroll(scrollState) else Modifier)
-                ) {
-                    val posColor = FintechTheme.colors.positive
-                    val negColor = FintechTheme.colors.negative
-                    val sentColor = FintechTheme.colors.textMuted
-                    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-
-                    Canvas(
-                        modifier = chartWidthModifier
-                            .fillMaxHeight()
-                            .padding(bottom = 24.dp) // Space for X-axis labels
-                    ) {
-                        val canvasWidth = size.width
-                        val canvasHeight = size.height
-
-                        // Find max value for scaling
-                        val maxValue = trendPoints.maxOfOrNull { 
-                            maxOf(it.income, it.expense, it.sent) 
-                        } ?: 0L
-                        val maxScale = if (maxValue > 0) maxValue.toFloat() else 1f
-
-                        // Draw Grid lines (Y-axis)
-                        val gridLines = 4
-                        for (i in 0 until gridLines) {
-                            val y = (canvasHeight / (gridLines - 1)) * i
-                            drawLine(
-                                color = gridColor,
-                                start = Offset(0f, y),
-                                end = Offset(canvasWidth, y),
-                                strokeWidth = 1.dp.toPx()
-                            )
-                        }
-
-                        // Draw Columns
-                        val itemCount = trendPoints.size
-                        val slotWidth = canvasWidth / itemCount
-                        val barWidth = (slotWidth * 0.2f).coerceIn(2.dp.toPx(), 8.dp.toPx())
-                        val groupGap = 2.dp.toPx()
-
-                        trendPoints.forEachIndexed { index, point ->
-                            val centerX = slotWidth * index + slotWidth / 2f
-                            
-                            // Income Bar
-                            if (point.income > 0L) {
-                                val incomeHeight = (point.income.toFloat() / maxScale) * canvasHeight
-                                val x = centerX - barWidth * 1.5f - groupGap
-                                val y = canvasHeight - incomeHeight
-                                drawRoundRect(
-                                    color = posColor,
-                                    topLeft = Offset(x, y),
-                                    size = Size(barWidth, incomeHeight),
-                                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-                                )
-                            }
-
-                            // Expense Bar
-                            if (point.expense > 0L) {
-                                val expenseHeight = (point.expense.toFloat() / maxScale) * canvasHeight
-                                val x = centerX - barWidth * 0.5f
-                                val y = canvasHeight - expenseHeight
-                                drawRoundRect(
-                                    color = negColor,
-                                    topLeft = Offset(x, y),
-                                    size = Size(barWidth, expenseHeight),
-                                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-                                )
-                            }
-
-                            // Sent Bar
-                            if (point.sent > 0L) {
-                                val sentHeight = (point.sent.toFloat() / maxScale) * canvasHeight
-                                val x = centerX + barWidth * 0.5f + groupGap
-                                val y = canvasHeight - sentHeight
-                                drawRoundRect(
-                                    color = sentColor,
-                                    topLeft = Offset(x, y),
-                                    size = Size(barWidth, sentHeight),
-                                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-                                )
-                            }
-                        }
-                    }
-
-                    // Render X Axis Labels directly using Compose elements overlay
-                    Row(
-                        modifier = chartWidthModifier
-                            .fillMaxWidth()
-                            .align(Alignment.BottomStart)
-                            .height(24.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        trendPoints.forEachIndexed { index, point ->
-                            val showLabel = when (period) {
-                                StatisticsPeriod.THIS_MONTH -> index % 5 == 0 || index == trendPoints.lastIndex
-                                else -> true
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (showLabel) {
-                                    Text(
-                                        text = point.label,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.sp),
-                                        color = FintechTheme.colors.textSecondary,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun LegendItem(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = FintechTheme.colors.textSecondary
-        )
-    }
-}
 
 @Composable
 fun CategoryBreakdownSection(
@@ -663,7 +484,8 @@ fun CategoryBreakdownRow(
                 amount = item.totalAmount,
                 style = AmountStyle.NEUTRAL,
                 textStyle = MaterialTheme.typography.bodyLarge,
-                currencySymbol = currencySymbol
+                currencySymbol = currencySymbol,
+                isBdtAmount = false
             )
         }
 

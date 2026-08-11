@@ -38,7 +38,7 @@ class SendMoneyViewModel(
             return
         }
         if (walletId.isBlank()) {
-            _status.value = SendMoneyStatus.Error("Please select a target wallet.")
+            _status.value = SendMoneyStatus.Error("Please select a source wallet.")
             return
         }
         if (recipient.isBlank()) {

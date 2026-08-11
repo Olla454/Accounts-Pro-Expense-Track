@@ -1,6 +1,8 @@
 package com.example.ui.theme
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -79,12 +81,7 @@ fun CurrencySelectionDialog(
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit
 ) {
-    val options = listOf(
-        "BDT" to "BDT (৳) - Bangladeshi Taka",
-        "USD" to "USD ($) - US Dollar",
-        "EUR" to "EUR (€) - Euro",
-        "GBP" to "GBP (£) - British Pound"
-    )
+    val currencies = com.example.domain.model.DisplayCurrency.SUPPORTED_CURRENCIES
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -96,26 +93,38 @@ fun CurrencySelectionDialog(
             )
         },
         text = {
-            Column {
-                options.forEach { (code, label) ->
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                currencies.forEach { currency ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelect(code) }
-                            .padding(vertical = FintechTheme.spacing.sm)
-                            .testTag("currency_option_$code"),
+                            .clickable { onSelect(currency.code) }
+                            .padding(vertical = FintechTheme.spacing.xs)
+                            .testTag("currency_option_${currency.code}"),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
-                            selected = currentCurrency == code,
-                            onClick = { onSelect(code) }
+                            selected = currentCurrency.equals(currency.code, ignoreCase = true),
+                            onClick = { onSelect(currency.code) }
                         )
-                        Spacer(modifier = Modifier.width(FintechTheme.spacing.md))
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Spacer(modifier = Modifier.width(FintechTheme.spacing.sm))
+                        Column {
+                            Text(
+                                text = "${currency.symbol} ${currency.name} (${currency.code})",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            if (currency.rateDescription.isNotEmpty()) {
+                                Text(
+                                    text = "Rate: ${currency.rateDescription}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = FintechTheme.colors.textSecondary
+                                )
+                            }
+                        }
                     }
                 }
             }

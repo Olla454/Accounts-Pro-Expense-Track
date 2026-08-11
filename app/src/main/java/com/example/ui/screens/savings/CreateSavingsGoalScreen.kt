@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.MyApplication
 import com.example.domain.model.Wallet
+import com.example.ui.components.WalletSelector
 import com.example.presentation.savings.SavingsGoalOperationStatus
 import com.example.presentation.savings.SavingsGoalUiState
 import com.example.presentation.savings.SavingsGoalViewModel
@@ -60,6 +61,7 @@ import com.example.ui.theme.FintechTheme
 fun CreateSavingsGoalScreen(
     goalId: String?,
     onNavigateBack: () -> Unit,
+    onNavigateToCreateWallet: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -112,11 +114,19 @@ fun CreateSavingsGoalScreen(
         }
     }
 
-    // Set default wallet if none selected
+    var previousWallets by remember { mutableStateOf<List<Wallet>>(emptyList()) }
     LaunchedEffect(activeWallets) {
-        if (selectedWallet == null && activeWallets.isNotEmpty() && !isEditMode) {
-            selectedWallet = activeWallets.first()
+        if (activeWallets.isNotEmpty()) {
+            if (previousWallets.isNotEmpty()) {
+                val addedWallet = activeWallets.find { w -> previousWallets.none { it.id == w.id } }
+                if (addedWallet != null) {
+                    selectedWallet = addedWallet
+                }
+            } else if (selectedWallet == null && !isEditMode) {
+                selectedWallet = activeWallets.first()
+            }
         }
+        previousWallets = activeWallets
     }
 
     LaunchedEffect(operationStatus) {
@@ -216,52 +226,15 @@ fun CreateSavingsGoalScreen(
                     modifier = Modifier.padding(bottom = FintechTheme.spacing.sm)
                 )
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = FintechTheme.spacing.md)
-                ) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { expandedWalletDropdown = true }
-                            .testTag("goal_wallet_selector"),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(FintechTheme.spacing.md),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = selectedWallet?.name ?: "Select compatible Wallet",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (selectedWallet != null) MaterialTheme.colorScheme.onSurface else FintechTheme.colors.textMuted
-                            )
-                            Spacer(modifier = Modifier.weight(1f))
-                            Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = "Dropdown")
-                        }
-                    }
-
-                    DropdownMenu(
-                        expanded = expandedWalletDropdown,
-                        onDismissRequest = { expandedWalletDropdown = false },
-                        modifier = Modifier.fillMaxWidth(0.9f)
-                    ) {
-                        activeWallets.forEach { wallet ->
-                            DropdownMenuItem(
-                                text = { Text(wallet.name + " (" + wallet.type.name + ")") },
-                                onClick = {
-                                    selectedWallet = wallet
-                                    expandedWalletDropdown = false
-                                },
-                                modifier = Modifier.testTag("goal_wallet_option_${wallet.id}")
-                            )
-                        }
-                    }
-                }
+                WalletSelector(
+                    label = "Linked Wallet",
+                    selectedWallet = selectedWallet,
+                    wallets = activeWallets,
+                    onWalletSelected = { selectedWallet = it },
+                    modifier = Modifier.padding(bottom = FintechTheme.spacing.md),
+                    testTag = "goal_wallet_selector",
+                    onCreateWalletClick = onNavigateToCreateWallet
+                )
 
                 Text(
                     text = "DEADLINE (DAYS FROM NOW)",
