@@ -25,10 +25,11 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-private data class FourTotals(
+private data class FiveTotals(
     val income: Long,
     val expense: Long,
     val sent: Long,
+    val lost: Long,
     val addition: Long
 )
 
@@ -89,18 +90,19 @@ class StatisticsViewModel(
         val globalFlow = combine(
             financialRepository.observeTotalAssets(),
             categoryRepository.observeAllCategories(),
-            DisplayCurrencyManager.displayCurrency
-        ) { totalAssets, categories, displayCurrency ->
-            Triple(totalAssets, categories, displayCurrency)
+            DisplayCurrencyManager.currentCurrency
+        ) { totalAssets, categories, currentCurrency ->
+            Triple(totalAssets, categories, currentCurrency)
         }
 
         val totalsFlow = combine(
             financialRepository.observeIncomeTotal(start, end + 1),
             financialRepository.observeExpenseTotal(start, end + 1),
             financialRepository.observeSentTotal(start, end + 1),
+            financialRepository.observeLostTotal(start, end + 1),
             financialRepository.observeBalanceAdditionTotal(start, end + 1)
-        ) { income, expense, sent, addition ->
-            FourTotals(income, expense, sent, addition)
+        ) { income, expense, sent, lost, addition ->
+            FiveTotals(income, expense, sent, lost, addition)
         }
 
         val detailsFlow = combine(
@@ -118,9 +120,9 @@ class StatisticsViewModel(
         ) { global, totals, details ->
             val totalAssets = global.first
             val categories = global.second
-            val displayCurrency = global.third
-
-            val rate = DisplayCurrencyManager.getExchangeRate(displayCurrency)
+            val currentCurrency = global.third
+            val displayCurrency = currentCurrency.code
+            val rate = currentCurrency.rateToBdt
             
             // Map categories for easier lookup
             val categoryMap = categories.associateBy { it.id }
@@ -176,8 +178,12 @@ class StatisticsViewModel(
                 totalIncome = (totals.income.toDouble() * rate).toLong(),
                 totalExpense = (totals.expense.toDouble() * rate).toLong(),
                 totalSent = (totals.sent.toDouble() * rate).toLong(),
+                totalLost = (totals.lost.toDouble() * rate).toLong(),
                 balanceAdded = (totals.addition.toDouble() * rate).toLong(),
-                netMovement = (((totals.income - totals.expense - totals.sent).toDouble()) * rate).toLong(),
+                netMovement = (((totals.addition - totals.expense - totals.sent - totals.lost).toDouble()) * rate).toLong(),
+                totalBalance = (((totals.addition + totals.income).toDouble()) * rate).toLong(),
+                totalSpent = (totals.expense.toDouble() * rate).toLong(),
+                remainingBalance = (totalAssets.toDouble() * rate).toLong(),
                 totalAssets = (totalAssets.toDouble() * rate).toLong(),
                 expenseCategoryBreakdown = expenseBreakdown,
                 incomeCategoryBreakdown = incomeBreakdown,

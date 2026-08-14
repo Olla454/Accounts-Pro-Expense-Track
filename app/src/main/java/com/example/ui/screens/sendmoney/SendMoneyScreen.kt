@@ -78,6 +78,8 @@ fun SendMoneyScreen(
 
     var amountStr by remember { mutableStateOf("") }
     var recipient by remember { mutableStateOf("") }
+    var recipientNumber by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var selectedWalletId by remember { mutableStateOf("") }
     
@@ -171,16 +173,53 @@ fun SendMoneyScreen(
 
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 
-            // Recipient Field
+            // To Whom Field
             OutlinedTextField(
                 value = recipient,
                 onValueChange = { recipient = it },
-                label = { Text("Recipient Name / Number") },
-                placeholder = { Text("e.g. John Doe, 017XXXXXXXX") },
+                label = { Text("To Whom") },
+                placeholder = { Text("e.g. John Doe") },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("send_money_recipient_input"),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                )
+            )
+
+            Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
+
+            // Recipient Number Field
+            OutlinedTextField(
+                value = recipientNumber,
+                onValueChange = { recipientNumber = it },
+                label = { Text("Recipient Number") },
+                placeholder = { Text("e.g. 017XXXXXXXX") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("send_money_recipient_number_input"),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                )
+            )
+
+            Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
+
+            // Title / Reason Field
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                label = { Text("Title / Reason") },
+                placeholder = { Text("e.g. Dinner share, Rent, Gift") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("send_money_title_input"),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
@@ -231,6 +270,8 @@ fun SendMoneyScreen(
                             amountMinor = amountMinor,
                             walletId = selectedWalletId,
                             recipient = recipient,
+                            recipientNumber = recipientNumber,
+                            title = title,
                             note = note
                         )
                     },

@@ -19,11 +19,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         
         val container = (applicationContext as MyApplication).container
+        DisplayCurrencyManager.attachRepository(container.exchangeRateRepository)
         
         setContent {
             val settingsState by container.settingsRepository.observeSettings()
                 .collectAsState(initial = AppSettings())
             
+            LaunchedEffect(Unit) {
+                container.exchangeRateRepository.refreshRates()
+            }
+
             LaunchedEffect(settingsState.displayCurrency) {
                 DisplayCurrencyManager.setDisplayCurrency(settingsState.displayCurrency)
             }

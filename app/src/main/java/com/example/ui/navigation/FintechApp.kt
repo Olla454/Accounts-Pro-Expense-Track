@@ -23,6 +23,7 @@ import androidx.navigation.navArgument
 import com.example.ui.screens.addbalance.AddBalanceScreen
 import com.example.ui.screens.addexpense.AddExpenseScreen
 import com.example.ui.screens.addincome.AddIncomeScreen
+import com.example.ui.screens.addlost.AddLostScreen
 import com.example.ui.screens.sendmoney.SendMoneyScreen
 import com.example.ui.screens.swap.SwapScreen
 import com.example.ui.screens.dashboard.DashboardScreen
@@ -63,9 +64,12 @@ fun FintechApp() {
                 DashboardScreen(
                     onAddBalanceClick = { navController.navigate(Screen.AddBalance.route) },
                     onSwapClick = { navController.navigate(Screen.Swap.route) },
+                    onSavingsClick = { navController.navigate(Screen.SavingsGoals.route) },
                     onAddSpendingClick = { navController.navigate(Screen.AddExpense.route) },
                     onEarnsTodayClick = { navController.navigate(Screen.AddIncome.route) },
-                    onSendsTodayClick = { navController.navigate(Screen.SendMoney.route) }
+                    onSendsTodayClick = { navController.navigate(Screen.SendMoney.route) },
+                    onLostClick = { navController.navigate(Screen.AddLost.route) },
+                    onHistoryClick = { navController.navigate(Screen.History.route) }
                 )
             }
             composable(Screen.Statistics.route) {
@@ -168,6 +172,12 @@ fun FintechApp() {
             }
             composable(Screen.SendMoney.route) {
                 SendMoneyScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateWallet = { navController.navigate(Screen.CreateWallet.route) }
+                )
+            }
+            composable(Screen.AddLost.route) {
+                AddLostScreen(
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToCreateWallet = { navController.navigate(Screen.CreateWallet.route) }
                 )

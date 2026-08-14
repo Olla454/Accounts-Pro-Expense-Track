@@ -5,10 +5,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.domain.model.Transaction
 import com.example.domain.model.TransactionType
 import com.example.presentation.dashboard.DashboardUiState
+import com.example.presentation.model.TransactionUiItem
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Rule
 import org.junit.Test
@@ -54,7 +57,13 @@ class DashboardScreenTest {
             displayCurrency = "BDT",
             primaryWallet = com.example.domain.model.Wallet("w1", "Main", com.example.domain.model.WalletType.BANK, "BDT", true, 0L, 0L),
             recentTransactions = listOf(
-                Transaction("1", TransactionType.INCOME, 2000L, null, "w1", "c1", "Salary", null, "Note", 0L, 0L, 0L)
+                TransactionUiItem(
+                    transaction = Transaction("1", TransactionType.INCOME, 2000L, null, "w1", "c1", "Salary", null, "Note", 0L, 0L, 0L),
+                    fromWalletName = null,
+                    toWalletName = "Main Wallet",
+                    categoryName = "Salary",
+                    dateGroup = "Today"
+                )
             )
         )
 
@@ -70,8 +79,59 @@ class DashboardScreenTest {
         composeTestRule.onNodeWithText("Spends").assertExists()
         composeTestRule.onNodeWithText("Sends").assertExists()
         composeTestRule.onNodeWithText("Total Savings").assertExists()
-        
-        // Transaction
-        // composeTestRule.onNodeWithText("Salary").assertExists()
+    }
+
+    @Test
+    fun `Target Savings View button invokes onSavingsClick callback`() {
+        var savingsClicked = false
+        val testState = DashboardUiState(
+            isLoading = false,
+            primaryBalance = 10000L,
+            savingsBalance = 2500L,
+            primaryWallet = com.example.domain.model.Wallet("w1", "Main", com.example.domain.model.WalletType.BANK, "BDT", true, 0L, 0L),
+            recentTransactions = emptyList()
+        )
+
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                DashboardContent(
+                    uiState = testState,
+                    onSavingsClick = { savingsClicked = true }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("View").assertExists()
+        composeTestRule.onNodeWithTag("target_savings_view_button").performClick()
+        org.junit.Assert.assertTrue("onSavingsClick should be called when View button is tapped", savingsClicked)
+    }
+
+    @Test
+    fun `Recent Transactions renders existing SAVINGS_TRANSFER correctly`() {
+        val testState = DashboardUiState(
+            isLoading = false,
+            primaryBalance = 20000L,
+            savingsBalance = 5000L,
+            primaryWallet = com.example.domain.model.Wallet("w1", "Main", com.example.domain.model.WalletType.BANK, "BDT", true, 0L, 0L),
+            recentTransactions = listOf(
+                TransactionUiItem(
+                    transaction = Transaction("s1", TransactionType.SAVINGS_TRANSFER, 5000L, "w1", "w2", null, "Emergency Fund", null, "Monthly Savings", 100L, 100L, 100L),
+                    fromWalletName = "Main Wallet",
+                    toWalletName = "Savings Vault",
+                    categoryName = null,
+                    dateGroup = "Today"
+                )
+            )
+        )
+
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                DashboardContent(uiState = testState)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Recent Transactions").assertExists()
+        composeTestRule.onNodeWithText("Savings").assertExists()
+        composeTestRule.onNodeWithText("Emergency Fund • Main Wallet → Savings Vault").assertExists()
     }
 }

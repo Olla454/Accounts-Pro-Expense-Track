@@ -33,6 +33,17 @@ sealed class FinancialCommand {
         val amount: Long,
         val walletId: String,
         val recipient: String,
+        val title: String? = null,
+        val note: String?,
+        val timestamp: Long
+    ) : FinancialCommand()
+
+    data class RecordLost(
+        val amount: Long,
+        val walletId: String,
+        val how: String?,
+        val where: String?,
+        val title: String?,
         val note: String?,
         val timestamp: Long
     ) : FinancialCommand()

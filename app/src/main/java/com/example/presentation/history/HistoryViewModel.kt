@@ -16,11 +16,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.example.presentation.model.TransactionUiItem
 
 import kotlinx.coroutines.flow.map
 
 enum class HistoryFilter {
-    ALL, INCOME, EXPENSE, SENT, TRANSFER
+    ALL, INCOME, EXPENSE, SENT, LOST, TRANSFER, SAVINGS
 }
 
 sealed class HistoryStatus {
@@ -51,7 +52,9 @@ class HistoryViewModel(
                     HistoryFilter.INCOME -> tx.type == TransactionType.INCOME || tx.type == TransactionType.BALANCE_ADDITION
                     HistoryFilter.EXPENSE -> tx.type == TransactionType.EXPENSE
                     HistoryFilter.SENT -> tx.type == TransactionType.SENT_MONEY
-                    HistoryFilter.TRANSFER -> tx.type == TransactionType.TRANSFER || tx.type == TransactionType.SAVINGS_TRANSFER
+                    HistoryFilter.LOST -> tx.type == TransactionType.LOST
+                    HistoryFilter.TRANSFER -> tx.type == TransactionType.TRANSFER
+                    HistoryFilter.SAVINGS -> tx.type == TransactionType.SAVINGS_TRANSFER
                 }
             }
             
@@ -102,13 +105,6 @@ data class HistoryUiState(
     val transactionsMap: Map<String, List<TransactionUiItem>> = emptyMap()
 )
 
-data class TransactionUiItem(
-    val transaction: Transaction,
-    val fromWalletName: String?,
-    val toWalletName: String?,
-    val categoryName: String?,
-    val dateGroup: String
-)
 
 class HistoryViewModelFactory(
     private val transactionRepository: TransactionRepository,

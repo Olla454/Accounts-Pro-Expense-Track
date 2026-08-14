@@ -7,6 +7,7 @@ interface FinancialEngine {
     suspend fun addIncome(command: FinancialCommand.AddIncome): FinancialResult<Transaction>
     suspend fun addBalance(command: FinancialCommand.AddBalance): FinancialResult<Transaction>
     suspend fun sendMoney(command: FinancialCommand.SendMoney): FinancialResult<Transaction>
+    suspend fun recordLost(command: FinancialCommand.RecordLost): FinancialResult<Transaction>
     suspend fun transferMoney(command: FinancialCommand.TransferMoney): FinancialResult<Transaction>
     suspend fun transferToSavings(command: FinancialCommand.TransferToSavings): FinancialResult<Transaction>
     

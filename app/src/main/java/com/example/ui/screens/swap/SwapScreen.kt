@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.DisplayCurrencyManager
+import com.example.domain.currency.ExchangeRateStaleness
 import com.example.ui.theme.FintechTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,7 +57,8 @@ fun SwapScreen(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     val displayCurrency by DisplayCurrencyManager.displayCurrency.collectAsStateWithLifecycle()
-    val currencies = com.example.domain.model.DisplayCurrency.SUPPORTED_CURRENCIES
+    val currencies by DisplayCurrencyManager.activeCurrencies.collectAsStateWithLifecycle()
+    val rateState by DisplayCurrencyManager.rateState.collectAsStateWithLifecycle()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -70,6 +74,26 @@ fun SwapScreen(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
                         )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = { DisplayCurrencyManager.refreshRatesAsync(force = true) },
+                        enabled = !rateState.isLoading,
+                        modifier = Modifier.testTag("refresh_rates_button")
+                    ) {
+                        if (rateState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Refresh Exchange Rates"
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -90,8 +114,38 @@ fun SwapScreen(
                 text = "Select display currency. This changes the visual presentation of all balances without mutating the underlying BDT transaction ledger.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = FintechTheme.colors.textSecondary,
-                modifier = Modifier.padding(bottom = FintechTheme.spacing.lg)
+                modifier = Modifier.padding(bottom = FintechTheme.spacing.sm)
             )
+
+            // Exchange rate provider info card
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = FintechTheme.spacing.md),
+                shape = RoundedCornerShape(8.dp),
+                color = FintechTheme.colors.surfaceVariant
+            ) {
+                Column(modifier = Modifier.padding(FintechTheme.spacing.sm)) {
+                    val statusText = when (rateState.staleness) {
+                        ExchangeRateStaleness.FRESH -> "Exchange Rates: Fresh (${rateState.snapshot?.provider ?: "ExchangeRate-API"})"
+                        ExchangeRateStaleness.STALE -> "Exchange Rates: Cached / Stale (${rateState.snapshot?.provider ?: "Offline"})"
+                        ExchangeRateStaleness.UNAVAILABLE -> "Exchange Rates: Default Fallback"
+                    }
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    rateState.errorMessage?.let { err ->
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FintechTheme.colors.negative
+                        )
+                    }
+                }
+            }
 
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(FintechTheme.spacing.md)

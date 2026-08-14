@@ -5,8 +5,20 @@ import com.example.domain.model.DisplayCurrency
 object MoneyFormatter {
 
     /**
-     * Formats the given amount in minor units as a standard BDT string.
-     * Uses Indian numbering system (lakhs/crores) grouping, e.g. 12,34,567.89
+     * Formats an integer string with standard thousands commas (e.g., 125000 -> 125,000).
+     */
+    fun formatThousands(numberStr: String): String {
+        if (numberStr.isEmpty()) return "0"
+        val isNegative = numberStr.startsWith("-")
+        val cleanStr = if (isNegative) numberStr.substring(1) else numberStr
+        val reversed = cleanStr.reversed()
+        val chunked = reversed.chunked(3)
+        val formatted = chunked.joinToString(",").reversed()
+        return if (isNegative) "-$formatted" else formatted
+    }
+
+    /**
+     * Formats the given amount in minor units as a standard BDT string (e.g. ৳2,400.00).
      */
     fun formatBdt(money: Money, includeSymbol: Boolean = true): String {
         return formatMinorUnits(money.minorUnits, includeSymbol, "৳")
@@ -18,38 +30,17 @@ object MoneyFormatter {
         val majorPart = absAmount / 100
         val minorPart = absAmount % 100
 
-        val majorString = formatMajorPart(majorPart)
+        val majorString = formatThousands(majorPart.toString())
         val minorString = minorPart.toString().padStart(2, '0')
 
         val sign = if (isNegative) "-" else ""
-        val prefix = if (includeSymbol) "$symbol" else ""
+        val prefix = if (includeSymbol) symbol else ""
 
         return "$sign$prefix$majorString.$minorString"
     }
 
-    private fun formatMajorPart(major: Long): String {
-        if (major == 0L) return "0"
-        val str = major.toString()
-        if (str.length <= 3) return str
-        
-        val lastThree = str.substring(str.length - 3)
-        val remaining = str.substring(0, str.length - 3)
-        
-        val reversedRemaining = remaining.reversed()
-        val chunkedRemaining = reversedRemaining.chunked(2)
-        val formattedRemaining = chunkedRemaining.joinToString(",").reversed()
-        
-        return "$formattedRemaining,$lastThree"
-    }
-    
-    private fun formatThousands(numberStr: String): String {
-        val reversed = numberStr.reversed()
-        val chunked = reversed.chunked(3)
-        return chunked.joinToString(",").reversed()
-    }
-
     /**
-     * Centralized currency conversion and formatting path.
+     * Centralized currency conversion and formatting path from raw BDT minor units.
      * Every financial UI component observes the selected display currency.
      */
     fun formatDisplay(bdtAmountMinor: Long, currency: DisplayCurrency, includeSymbol: Boolean = true): String {
@@ -60,13 +51,24 @@ object MoneyFormatter {
         val bdtMajor = bdtAmountMinor / 100.0
         val converted = bdtMajor * currency.rateToBdt
         
-        val isNegative = converted < 0
-        val absConverted = Math.abs(converted)
+        return formatConvertedAmount(converted, currency, includeSymbol)
+    }
+
+    /**
+     * Formats an already-converted decimal amount for a given display currency.
+     */
+    fun formatConvertedAmount(
+        convertedAmount: Double,
+        currency: DisplayCurrency,
+        includeSymbol: Boolean = true
+    ): String {
+        val isNegative = convertedAmount < 0
+        val absConverted = Math.abs(convertedAmount)
         
         val formattedNumber = if (currency.decimalDigits == 0) {
-            String.format("%.0f", absConverted)
+            String.format(java.util.Locale.US, "%.0f", absConverted)
         } else {
-            String.format("%.${currency.decimalDigits}f", absConverted)
+            String.format(java.util.Locale.US, "%.${currency.decimalDigits}f", absConverted)
         }
         
         val parts = formattedNumber.split(".")
@@ -79,15 +81,46 @@ object MoneyFormatter {
         
         return "$sign$symbolPrefix$formattedWhole$decimalPart"
     }
-    
+
+    /**
+     * Formats an already-converted amount stored in minor units of the target currency.
+     */
+    fun formatConvertedMinorUnits(
+        convertedMinorUnits: Long,
+        currency: DisplayCurrency,
+        includeSymbol: Boolean = true
+    ): String {
+        val major = convertedMinorUnits / 100.0
+        return formatConvertedAmount(major, currency, includeSymbol)
+    }
+
     /**
      * Approximates display conversion. 
      * Returns a formatted string representing the approximate converted value.
      */
-    fun formatDisplayConversion(bdtAmount: Money, exchangeRate: Double, currencySymbol: String): String {
+    fun formatDisplayConversion(
+        bdtAmount: Money,
+        exchangeRate: Double,
+        currencySymbol: String,
+        decimalDigits: Int = 2
+    ): String {
         val bdtMajor = bdtAmount.minorUnits / 100.0
         val converted = bdtMajor * exchangeRate
-        return String.format("≈ $currencySymbol%.2f", converted)
+        val isNegative = converted < 0
+        val absConverted = Math.abs(converted)
+        
+        val formatted = if (decimalDigits == 0) {
+            val whole = formatThousands(String.format(java.util.Locale.US, "%.0f", absConverted))
+            "${if (isNegative) "-" else ""}$currencySymbol$whole"
+        } else {
+            val numStr = String.format(java.util.Locale.US, "%.${decimalDigits}f", absConverted)
+            val parts = numStr.split(".")
+            val whole = formatThousands(parts[0])
+            val dec = if (parts.size > 1) "." + parts[1] else ""
+            "${if (isNegative) "-" else ""}$currencySymbol$whole$dec"
+        }
+        return "≈ $formatted"
     }
 }
+
 

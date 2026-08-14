@@ -52,19 +52,20 @@ class StatisticsViewModelTest {
         override fun observeWalletBalance(walletId: String) = flowOf(0L)
         override fun observeTotalAssets() = totalAssetsFlow
         override fun observeSavingsBalance() = flowOf(0L)
-        override fun observeIncomeTotal(start: Long, end: Long) = incomeTotalFlow
-        override fun observeExpenseTotal(start: Long, end: Long) = expenseTotalFlow
-        override fun observeSentTotal(start: Long, end: Long) = sentTotalFlow
-        override fun observeBalanceAdditionTotal(start: Long, end: Long) = balanceAdditionTotalFlow
-        override fun observeExpenseByCategory(start: Long, end: Long) = expenseByCategoryFlow
-        override fun observeIncomeByCategory(start: Long, end: Long) = incomeByCategoryFlow
+        override fun observeIncomeTotal(startTimestamp: Long, endTimestamp: Long) = incomeTotalFlow
+        override fun observeExpenseTotal(startTimestamp: Long, endTimestamp: Long) = expenseTotalFlow
+        override fun observeSentTotal(startTimestamp: Long, endTimestamp: Long) = sentTotalFlow
+        override fun observeLostTotal(startTimestamp: Long, endTimestamp: Long) = flowOf(0L)
+        override fun observeBalanceAdditionTotal(startTimestamp: Long, endTimestamp: Long) = balanceAdditionTotalFlow
+        override fun observeExpenseByCategory(startTimestamp: Long, endTimestamp: Long) = expenseByCategoryFlow
+        override fun observeIncomeByCategory(startTimestamp: Long, endTimestamp: Long) = incomeByCategoryFlow
     }
 
     private val transactionRepository = object : TransactionRepository {
         override fun observeRecentTransactions(limit: Int) = flowOf(emptyList<Transaction>())
         override fun observeAllTransactions() = flowOf(emptyList<Transaction>())
         override fun observeTransaction(transactionId: String) = flowOf(null)
-        override fun observeTransactionsByDateRange(start: Long, end: Long) = transactionsFlow
+        override fun observeTransactionsByDateRange(startTimestamp: Long, endTimestamp: Long) = transactionsFlow
         override fun observeTransactionsByWallet(walletId: String) = flowOf(emptyList<Transaction>())
         override suspend fun addTransaction(transaction: Transaction) = Result.success(Unit)
         override suspend fun updateTransaction(transaction: Transaction) = Result.success(Unit)
@@ -108,13 +109,13 @@ class StatisticsViewModelTest {
 
     @Test
     fun testNetMovementCalculation() = runTest(testDispatcher) {
-        incomeTotalFlow.value = 50000L
+        balanceAdditionTotalFlow.value = 30000L
         expenseTotalFlow.value = 20000L
         sentTotalFlow.value = 5000L
         
         val state = viewModel.uiState.first { !it.isLoading }
-        // Net Movement = Income (50000) - Expense (20000) - Sent (5000) = 25000
-        assertEquals(25000L, state.netMovement)
+        // Net Movement = Addition (30000) - Expense (20000) - Sent (5000) = 5000
+        assertEquals(5000L, state.netMovement)
     }
 
     @Test

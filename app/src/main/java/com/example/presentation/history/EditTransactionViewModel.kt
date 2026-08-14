@@ -148,6 +148,12 @@ class EditTransactionViewModel(
                     return
                 }
             }
+            TransactionType.LOST -> {
+                if (fromWalletId.isNullOrBlank()) {
+                    _status.value = EditTransactionStatus.Error("Please select a source wallet.")
+                    return
+                }
+            }
             TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> {
                 if (fromWalletId.isNullOrBlank() || toWalletId.isNullOrBlank()) {
                     _status.value = EditTransactionStatus.Error("Please select source and destination wallets.")

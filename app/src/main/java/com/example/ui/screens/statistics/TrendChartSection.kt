@@ -56,11 +56,10 @@ fun TrendChartSection(
             modifier = Modifier.padding(FintechTheme.spacing.md)
         ) {
             // Chart Legend
-            val isDark = isSystemInDarkTheme()
-            val sentColor = Color(0xFFE91E63) // Pink for both light and dark modes
-            val addedColor = FintechTheme.colors.savings // Blue
-            val posColor = FintechTheme.colors.positive // Green
-            val negColor = FintechTheme.colors.negative // Red
+            val sentColor = FintechTheme.colors.sent
+            val addedColor = FintechTheme.colors.added
+            val posColor = FintechTheme.colors.positive
+            val negColor = FintechTheme.colors.negative
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -69,7 +68,7 @@ fun TrendChartSection(
             ) {
                 LegendItem(color = posColor, label = "Income")
                 Spacer(modifier = Modifier.width(FintechTheme.spacing.xs))
-                LegendItem(color = negColor, label = "Expense")
+                LegendItem(color = negColor, label = "Spent")
                 Spacer(modifier = Modifier.width(FintechTheme.spacing.xs))
                 LegendItem(color = sentColor, label = "Sent")
                 Spacer(modifier = Modifier.width(FintechTheme.spacing.xs))
@@ -337,7 +336,7 @@ fun ChartTooltip(
                 TooltipRow("Income", point.income, currencySymbol, posColor, "+")
             }
             if (point.expense > 0) {
-                TooltipRow("Expense", point.expense, currencySymbol, negColor, "-")
+                TooltipRow("Spent", point.expense, currencySymbol, negColor, "-")
             }
             if (point.sent > 0) {
                 TooltipRow("Sent", point.sent, currencySymbol, sentColor, "-")
@@ -376,8 +375,14 @@ fun TooltipRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        val absAmount = Math.abs(amount)
+        val majorPart = absAmount / 100
+        val minorPart = absAmount % 100
+        val formattedMajor = com.example.domain.MoneyFormatter.formatThousands(majorPart.toString())
+        val minorString = minorPart.toString().padStart(2, '0')
+        val formattedNumber = "$formattedMajor.$minorString"
         Text(
-            text = "$sign$currencySymbol${String.format("%.2f", amount / 100.0)}",
+            text = "$sign$currencySymbol$formattedNumber",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = color

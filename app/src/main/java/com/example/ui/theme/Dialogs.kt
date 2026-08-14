@@ -16,6 +16,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -81,7 +83,7 @@ fun CurrencySelectionDialog(
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit
 ) {
-    val currencies = com.example.domain.model.DisplayCurrency.SUPPORTED_CURRENCIES
+    val currencies by com.example.domain.DisplayCurrencyManager.activeCurrencies.collectAsState()
 
     AlertDialog(
         onDismissRequest = onDismiss,

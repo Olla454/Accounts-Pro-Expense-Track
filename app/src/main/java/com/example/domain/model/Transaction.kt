@@ -21,5 +21,6 @@ enum class TransactionType {
     BALANCE_ADDITION,
     SENT_MONEY,
     TRANSFER,
-    SAVINGS_TRANSFER
+    SAVINGS_TRANSFER,
+    LOST
 }

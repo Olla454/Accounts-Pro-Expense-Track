@@ -20,7 +20,8 @@ import kotlinx.coroutines.flow.stateIn
 class DashboardViewModel(
     private val walletRepository: WalletRepository,
     private val financialRepository: FinancialRepository,
-    private val transactionRepository: TransactionRepository
+    private val transactionRepository: TransactionRepository,
+    private val categoryRepository: com.example.domain.repository.CategoryRepository
 ) : ViewModel() {
 
     private val _error = MutableStateFlow<String?>(null)
@@ -28,21 +29,37 @@ class DashboardViewModel(
     val uiState: StateFlow<DashboardUiState> = combine(
         walletRepository.observeActiveWallets(),
         financialRepository.observeSavingsBalance(),
-        transactionRepository.observeRecentTransactions(10),
+        transactionRepository.observeRecentTransactions(11),
+        categoryRepository.observeCategories(),
         _error
-    ) { wallets, savingsBalance, recentTransactions, errorMsg ->
-        val primaryWallet = wallets.firstOrNull { it.type != WalletType.SAVINGS }
-        Triple(primaryWallet, savingsBalance, recentTransactions) to errorMsg
+    ) { wallets, savingsBalance, recentTransactions, categories, errorMsg ->
+        val primaryWallet = wallets.firstOrNull { it.type != com.example.domain.model.WalletType.SAVINGS }
+        val categoryMap = categories.associateBy { it.id }
+        val walletMap = wallets.associateBy { it.id }
+        
+        val hasMoreTransactions = recentTransactions.size > 10
+        val displayTransactions = recentTransactions.take(10)
+        
+        val uiItems = displayTransactions.map { tx ->
+            val fromWallet = tx.fromWalletId?.let { walletMap[it] }
+            val toWallet = tx.toWalletId?.let { walletMap[it] }
+            val category = tx.categoryId?.let { categoryMap[it] }
+            
+            com.example.presentation.model.TransactionUiItem(
+                transaction = tx,
+                fromWalletName = fromWallet?.name,
+                toWalletName = toWallet?.name,
+                categoryName = category?.name,
+                dateGroup = ""
+            )
+        }
+        Triple(primaryWallet, savingsBalance, Pair(uiItems, hasMoreTransactions)) to errorMsg
     }.flatMapLatest { (triple, errorMsg) ->
-        val (primaryWallet, savingsBalance, recentTransactions) = triple
+        val (primaryWallet, savingsBalance, recentTransactionsPair) = triple
+        val (recentTransactions, hasMoreTransactions) = recentTransactionsPair
         
         if (primaryWallet == null) {
             com.example.domain.DisplayCurrencyManager.displayCurrency.flatMapLatest { displayCurrency ->
-                val rate = com.example.domain.DisplayCurrencyManager.getExchangeRate(displayCurrency)
-                val convertedSavings = (savingsBalance * rate).toLong()
-                val convertedTransactions = recentTransactions.map { tx ->
-                    tx.copy(amount = (tx.amount * rate).toLong())
-                }
                 flowOf(
                     DashboardUiState(
                         isLoading = false,
@@ -52,8 +69,9 @@ class DashboardViewModel(
                         todayIncome = 0L,
                         todayExpense = 0L,
                         todaySent = 0L,
-                        savingsBalance = convertedSavings,
-                        recentTransactions = convertedTransactions,
+                        savingsBalance = savingsBalance,
+                        recentTransactions = recentTransactions,
+                        hasMoreTransactions = hasMoreTransactions,
                         error = errorMsg
                     )
                 )
@@ -69,26 +87,17 @@ class DashboardViewModel(
                 financialRepository.observeSentTotal(startOfDay, endOfDay + 1),
                 com.example.domain.DisplayCurrencyManager.displayCurrency
             ) { primaryBalance, todayIncome, todayExpense, todaySent, displayCurrency ->
-                val rate = com.example.domain.DisplayCurrencyManager.getExchangeRate(displayCurrency)
-                val convertedBalance = (primaryBalance * rate).toLong()
-                val convertedIncome = (todayIncome * rate).toLong()
-                val convertedExpense = (todayExpense * rate).toLong()
-                val convertedSent = (todaySent * rate).toLong()
-                val convertedSavings = (savingsBalance * rate).toLong()
-                val convertedTransactions = recentTransactions.map { tx ->
-                    tx.copy(amount = (tx.amount * rate).toLong())
-                }
-
                 DashboardUiState(
                     isLoading = false,
                     primaryWallet = primaryWallet,
-                    primaryBalance = convertedBalance,
+                    primaryBalance = primaryBalance,
                     displayCurrency = displayCurrency,
-                    todayIncome = convertedIncome,
-                    todayExpense = convertedExpense,
-                    todaySent = convertedSent,
-                    savingsBalance = convertedSavings,
-                    recentTransactions = convertedTransactions,
+                    todayIncome = todayIncome,
+                    todayExpense = todayExpense,
+                    todaySent = todaySent,
+                    savingsBalance = savingsBalance,
+                    recentTransactions = recentTransactions,
+                    hasMoreTransactions = hasMoreTransactions,
                     error = errorMsg
                 )
             }

@@ -68,10 +68,10 @@ class MoneyTest {
         assertEquals("৳100.50", MoneyFormatter.formatBdt(Money(10050L)))
         assertEquals("৳1,234.56", MoneyFormatter.formatBdt(Money(123456L)))
 
-        // Large amounts (Indian grouping)
+        // Large amounts (Standard 3-digit grouping)
         assertEquals("৳30,000.00", MoneyFormatter.formatBdt(Money(3000000)))
-        assertEquals("৳1,00,000.00", MoneyFormatter.formatBdt(Money(10000000))) // 1 Lakh
-        assertEquals("৳1,23,45,678.90", MoneyFormatter.formatBdt(Money(1234567890))) // 1 Crore 23 Lakh...
+        assertEquals("৳100,000.00", MoneyFormatter.formatBdt(Money(10000000)))
+        assertEquals("৳12,345,678.90", MoneyFormatter.formatBdt(Money(1234567890)))
         
         // Negative
         assertEquals("-৳1,250.50", MoneyFormatter.formatBdt(Money(-125050)))

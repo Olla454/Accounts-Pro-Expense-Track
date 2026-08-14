@@ -14,7 +14,7 @@ import com.example.domain.MoneyFormatter
 import com.example.ui.theme.FintechTheme
 
 enum class AmountStyle {
-    POSITIVE, NEGATIVE, NEUTRAL, SAVINGS
+    POSITIVE, NEGATIVE, NEUTRAL, SAVINGS, SENT, ADDED, LOST
 }
 
 @Composable
@@ -32,6 +32,9 @@ fun MoneyAmount(
         AmountStyle.POSITIVE -> FintechTheme.colors.positive
         AmountStyle.NEGATIVE -> FintechTheme.colors.negative
         AmountStyle.SAVINGS -> FintechTheme.colors.savings
+        AmountStyle.SENT -> FintechTheme.colors.sent
+        AmountStyle.ADDED -> FintechTheme.colors.added
+        AmountStyle.LOST -> FintechTheme.colors.lost
         AmountStyle.NEUTRAL -> MaterialTheme.colorScheme.onSurface
     }
 
@@ -40,19 +43,27 @@ fun MoneyAmount(
     val formattedAmount = if (isBdtAmount) {
         MoneyFormatter.formatDisplay(Math.abs(amount), currentCurrency, includeSymbol = false)
     } else {
+        val absAmount = Math.abs(amount)
         if (currentCurrency.decimalDigits == 0) {
-            val wholePart = Math.abs(amount) / 100
-            wholePart.toString()
+            val wholePart = absAmount / 100
+            MoneyFormatter.formatThousands(wholePart.toString())
         } else {
-            val absAmount = Math.abs(amount)
             val majorPart = absAmount / 100
             val minorPart = absAmount % 100
+            val formattedMajor = MoneyFormatter.formatThousands(majorPart.toString())
             val minorString = minorPart.toString().padStart(2, '0')
-            "$majorPart.$minorString"
+            "$formattedMajor.$minorString"
         }
     }
 
-    val sign = if (amount < 0 || style == AmountStyle.NEGATIVE) "-" else if (style == AmountStyle.POSITIVE) "+" else ""
+    val sign = when {
+        amount < 0 -> "-"
+        style == AmountStyle.NEGATIVE && amount > 0 -> "-"
+        style == AmountStyle.SENT && amount > 0 -> "-"
+        style == AmountStyle.LOST && amount > 0 -> "-"
+        style == AmountStyle.POSITIVE && amount > 0 -> "+"
+        else -> ""
+    }
 
     Row(modifier = modifier) {
         Text(

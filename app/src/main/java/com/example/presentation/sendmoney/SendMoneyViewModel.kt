@@ -32,7 +32,7 @@ class SendMoneyViewModel(
     private val _status = MutableStateFlow<SendMoneyStatus>(SendMoneyStatus.Idle)
     val status: StateFlow<SendMoneyStatus> = _status.asStateFlow()
 
-    fun sendMoney(amountMinor: Long?, walletId: String, recipient: String, note: String?) {
+    fun sendMoney(amountMinor: Long?, walletId: String, recipient: String, recipientNumber: String? = null, title: String?, note: String?) {
         if (amountMinor == null || amountMinor <= 0L) {
             _status.value = SendMoneyStatus.Error("Please enter a valid amount greater than zero.")
             return
@@ -42,18 +42,20 @@ class SendMoneyViewModel(
             return
         }
         if (recipient.isBlank()) {
-            _status.value = SendMoneyStatus.Error("Recipient field is required.")
+            _status.value = SendMoneyStatus.Error("To Whom field is required.")
             return
         }
 
         _status.value = SendMoneyStatus.Loading
 
         viewModelScope.launch {
+            val fullRecipient = if (!recipientNumber.isNullOrBlank()) "$recipient ($recipientNumber)" else recipient
             val command = FinancialCommand.SendMoney(
                 amount = amountMinor,
                 walletId = walletId,
-                recipient = recipient,
-                note = note,
+                recipient = fullRecipient,
+                title = title.takeUnless { it.isNullOrBlank() },
+                note = note.takeUnless { it.isNullOrBlank() },
                 timestamp = System.currentTimeMillis()
             )
 

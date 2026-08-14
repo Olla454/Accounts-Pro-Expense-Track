@@ -8,11 +8,20 @@ val GreenPrimaryLight = Color(0xFF0D9352)
 val PositiveDark = Color(0xFF22C55E)
 val PositiveLight = Color(0xFF16A34A)
 
-val NegativeDark = Color(0xFFEF4444)
-val NegativeLight = Color(0xFFDC2626)
+val NegativeDark = Color(0xFFE55353)
+val NegativeLight = Color(0xFFC83737)
 
 val SavingsDark = Color(0xFF3B82F6)
 val SavingsLight = Color(0xFF2563EB)
+
+val SentDark = Color(0xFFB86AD8)
+val SentLight = Color(0xFF862DA3)
+
+val AddedDark = Color(0xFF38BDF8)
+val AddedLight = Color(0xFF1D4ED8)
+
+val LostDark = Color(0xFFFF6D00)
+val LostLight = Color(0xFFEA580C)
 
 val BackgroundDark = Color(0xFF0F1115)
 val BackgroundLight = Color(0xFFF8F9FA)

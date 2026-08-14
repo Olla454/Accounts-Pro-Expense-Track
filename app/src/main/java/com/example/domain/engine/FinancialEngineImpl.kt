@@ -130,8 +130,47 @@ class FinancialEngineImpl(
             fromWalletId = command.walletId,
             toWalletId = null,
             categoryId = null,
-            title = null,
+            title = command.title,
             recipient = command.recipient,
+            note = command.note,
+            timestamp = command.timestamp,
+            createdAt = currentTime(),
+            updatedAt = currentTime()
+        )
+
+        return saveTransaction(transaction)
+    }
+
+    override suspend fun recordLost(command: FinancialCommand.RecordLost): FinancialResult<Transaction> {
+        if (command.amount <= 0) return FinancialResult.Failure(FinancialError.InvalidAmount)
+
+        val wallet = getWalletOrError(command.walletId)
+            ?: return FinancialResult.Failure(FinancialError.WalletNotFound)
+        if (!wallet.isActive) return FinancialResult.Failure(FinancialError.WalletInactive)
+
+        val balance = financialRepository.observeWalletBalance(command.walletId).first()
+        if (balance < command.amount) {
+            return FinancialResult.Failure(FinancialError.InsufficientBalance)
+        }
+
+        val howStr = command.how.orEmpty()
+        val whereStr = command.where.orEmpty()
+        val recipientSummary = when {
+            howStr.isNotBlank() && whereStr.isNotBlank() -> "$howStr ($whereStr)"
+            howStr.isNotBlank() -> howStr
+            whereStr.isNotBlank() -> "Lost at $whereStr"
+            else -> "Lost Money"
+        }
+
+        val transaction = Transaction(
+            id = generateId(),
+            type = TransactionType.LOST,
+            amount = command.amount,
+            fromWalletId = command.walletId,
+            toWalletId = null,
+            categoryId = null,
+            title = command.title,
+            recipient = recipientSummary,
             note = command.note,
             timestamp = command.timestamp,
             createdAt = currentTime(),
@@ -296,6 +335,19 @@ class FinancialEngineImpl(
                 val toWallet = getWalletOrError(command.toWalletId) ?: return FinancialResult.Failure(FinancialError.WalletNotFound)
                 if (!toWallet.isActive) return FinancialResult.Failure(FinancialError.WalletInactive)
                 if (toWallet.type != WalletType.SAVINGS) return FinancialResult.Failure(FinancialError.InvalidSavingsDestination)
+
+                val balance = financialRepository.observeWalletBalance(command.fromWalletId).first()
+                val adjustment = if (existing.fromWalletId == command.fromWalletId) existing.amount else 0L
+                if (balance + adjustment < command.amount) {
+                    return FinancialResult.Failure(FinancialError.InsufficientBalance)
+                }
+            }
+            TransactionType.LOST -> {
+                if (command.fromWalletId == null || command.toWalletId != null || command.categoryId != null) {
+                    return FinancialResult.Failure(FinancialError.InvalidTransactionSemantics)
+                }
+                val wallet = getWalletOrError(command.fromWalletId) ?: return FinancialResult.Failure(FinancialError.WalletNotFound)
+                if (!wallet.isActive) return FinancialResult.Failure(FinancialError.WalletInactive)
 
                 val balance = financialRepository.observeWalletBalance(command.fromWalletId).first()
                 val adjustment = if (existing.fromWalletId == command.fromWalletId) existing.amount else 0L

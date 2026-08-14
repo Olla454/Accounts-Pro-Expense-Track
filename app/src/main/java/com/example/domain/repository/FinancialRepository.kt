@@ -14,6 +14,7 @@ interface FinancialRepository {
     fun observeExpenseTotal(startTimestamp: Long, endTimestamp: Long): Flow<Long>
     fun observeIncomeTotal(startTimestamp: Long, endTimestamp: Long): Flow<Long>
     fun observeSentTotal(startTimestamp: Long, endTimestamp: Long): Flow<Long>
+    fun observeLostTotal(startTimestamp: Long, endTimestamp: Long): Flow<Long>
     fun observeBalanceAdditionTotal(startTimestamp: Long, endTimestamp: Long): Flow<Long>
     fun observeExpenseByCategory(startTimestamp: Long, endTimestamp: Long): Flow<List<CategoryExpense>>
     fun observeIncomeByCategory(startTimestamp: Long, endTimestamp: Long): Flow<List<CategoryExpense>>

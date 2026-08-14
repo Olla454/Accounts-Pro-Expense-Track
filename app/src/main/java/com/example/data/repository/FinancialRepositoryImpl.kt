@@ -35,6 +35,10 @@ class FinancialRepositoryImpl(
         return transactionDao.observeAggregationByType(TransactionType.SENT_MONEY.name, startTimestamp, endTimestamp)
     }
 
+    override fun observeLostTotal(startTimestamp: Long, endTimestamp: Long): Flow<Long> {
+        return transactionDao.observeAggregationByType(TransactionType.LOST.name, startTimestamp, endTimestamp)
+    }
+
     override fun observeBalanceAdditionTotal(startTimestamp: Long, endTimestamp: Long): Flow<Long> {
         return transactionDao.observeAggregationByType(TransactionType.BALANCE_ADDITION.name, startTimestamp, endTimestamp)
     }

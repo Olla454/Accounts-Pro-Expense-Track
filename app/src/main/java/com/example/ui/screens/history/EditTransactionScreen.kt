@@ -194,11 +194,11 @@ fun EditTransactionScreen(
                     singleLine = true
                 )
 
-                // Title
+                // Title / Reason
                 OutlinedTextField(
                     value = titleInput,
                     onValueChange = { titleInput = it },
-                    label = { Text("Title") },
+                    label = { Text(if (transaction.type == TransactionType.SENT_MONEY) "Title / Reason" else "Title") },
                     modifier = Modifier.fillMaxWidth().testTag("edit_title_input"),
                     singleLine = true
                 )
@@ -212,12 +212,12 @@ fun EditTransactionScreen(
                     maxLines = 3
                 )
 
-                // Recipient (only for Sent Money)
+                // Recipient / To Whom (only for Sent Money)
                 if (transaction.type == TransactionType.SENT_MONEY) {
                     OutlinedTextField(
                         value = recipientInput,
                         onValueChange = { recipientInput = it },
-                        label = { Text("Recipient") },
+                        label = { Text("To Whom") },
                         modifier = Modifier.fillMaxWidth().testTag("edit_recipient_input"),
                         singleLine = true
                     )

@@ -32,7 +32,7 @@ import com.example.presentation.history.HistoryFilter
 import com.example.presentation.history.HistoryStatus
 import com.example.presentation.history.HistoryViewModel
 import com.example.presentation.history.HistoryViewModelFactory
-import com.example.presentation.history.TransactionUiItem
+import com.example.presentation.model.TransactionUiItem
 import com.example.ui.components.AmountStyle
 import com.example.ui.components.PrimaryButton
 import com.example.ui.components.TransactionRow
@@ -124,10 +124,26 @@ fun HistoryScreen(
                 }
                 item {
                     FilterChip(
+                        selected = currentFilter == HistoryFilter.LOST,
+                        onClick = { viewModel.setFilter(HistoryFilter.LOST) },
+                        label = { Text("Lost") },
+                        modifier = Modifier.testTag("filter_lost")
+                    )
+                }
+                item {
+                    FilterChip(
                         selected = currentFilter == HistoryFilter.TRANSFER,
                         onClick = { viewModel.setFilter(HistoryFilter.TRANSFER) },
                         label = { Text("Transfer") },
                         modifier = Modifier.testTag("filter_transfer")
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = currentFilter == HistoryFilter.SAVINGS,
+                        onClick = { viewModel.setFilter(HistoryFilter.SAVINGS) },
+                        label = { Text("Savings") },
+                        modifier = Modifier.testTag("filter_savings")
                     )
                 }
             }
@@ -199,8 +215,11 @@ fun HistoryScreen(
                                 items(items) { uiItem ->
                                     val amountStyle = when (uiItem.transaction.type) {
                                         TransactionType.INCOME, TransactionType.BALANCE_ADDITION -> AmountStyle.POSITIVE
-                                        TransactionType.EXPENSE, TransactionType.SENT_MONEY -> AmountStyle.NEGATIVE
-                                        TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> AmountStyle.NEUTRAL
+                                        TransactionType.EXPENSE -> AmountStyle.NEGATIVE
+                                        TransactionType.SENT_MONEY -> AmountStyle.SENT
+                                        TransactionType.LOST -> AmountStyle.LOST
+                                        TransactionType.TRANSFER -> AmountStyle.NEUTRAL
+                                        TransactionType.SAVINGS_TRANSFER -> AmountStyle.SAVINGS
                                     }
                                     
                                     val visualSpec = com.example.ui.components.getTransactionVisualSpec(uiItem.transaction.type)
@@ -212,7 +231,8 @@ fun HistoryScreen(
                                         TransactionType.EXPENSE -> uiItem.categoryName ?: uiItem.transaction.note ?: "Expense"
                                         TransactionType.INCOME -> uiItem.categoryName ?: uiItem.transaction.note ?: "Income"
                                         TransactionType.SENT_MONEY -> uiItem.transaction.recipient ?: "Sent Money"
-                                        TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> "${uiItem.fromWalletName} → ${uiItem.toWalletName}"
+                                        TransactionType.LOST -> uiItem.transaction.recipient ?: uiItem.transaction.note ?: "Lost Money"
+                                        TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> "${uiItem.fromWalletName ?: "Wallet"} → ${uiItem.toWalletName ?: "Vault"}"
                                         TransactionType.BALANCE_ADDITION -> "Balance Added"
                                     }
                                     

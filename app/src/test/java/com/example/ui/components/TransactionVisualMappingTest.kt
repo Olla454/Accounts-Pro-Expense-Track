@@ -56,6 +56,7 @@ class TransactionVisualMappingTest {
         assertEquals(Icons.AutoMirrored.Filled.Send, sentMoneySpec?.icon)
         
         assertEquals("Transfer", transferSpec?.label)
-        assertEquals("Savings Transfer", savingsTransferSpec?.label)
+        assertEquals("Savings", savingsTransferSpec?.label)
+        assertEquals(Icons.Default.Savings, savingsTransferSpec?.icon)
     }
 }

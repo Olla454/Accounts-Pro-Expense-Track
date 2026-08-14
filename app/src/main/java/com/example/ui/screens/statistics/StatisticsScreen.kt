@@ -274,14 +274,14 @@ fun SummarySection(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val style = when {
+                val netStyle = when {
                     uiState.netMovement > 0 -> AmountStyle.POSITIVE
                     uiState.netMovement < 0 -> AmountStyle.NEGATIVE
                     else -> AmountStyle.NEUTRAL
                 }
                 MoneyAmount(
                     amount = uiState.netMovement,
-                    style = style,
+                    style = netStyle,
                     textStyle = MaterialTheme.typography.headlineMedium,
                     currencySymbol = currencySymbol,
                     isBdtAmount = false
@@ -289,10 +289,50 @@ fun SummarySection(
             }
 
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
-            HorizontalDivider(color = MaterialTheme.colorScheme.background.copy(alpha = 0.5f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 
-            // Summary Grid
+            // Summary Grid - Row 1
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Total Balance",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FintechTheme.colors.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(FintechTheme.spacing.xxs))
+                    MoneyAmount(
+                        amount = uiState.totalBalance,
+                        style = AmountStyle.POSITIVE,
+                        textStyle = MaterialTheme.typography.titleMedium,
+                        currencySymbol = currencySymbol,
+                        isBdtAmount = false
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Remaining Balance",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FintechTheme.colors.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(FintechTheme.spacing.xxs))
+                    MoneyAmount(
+                        amount = uiState.remainingBalance,
+                        style = AmountStyle.NEUTRAL,
+                        textStyle = MaterialTheme.typography.titleMedium,
+                        currencySymbol = currencySymbol,
+                        isBdtAmount = false
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
+
+            // Summary Grid - Row 2
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -315,7 +355,7 @@ fun SummarySection(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Total Expense",
+                        text = "Spent",
                         style = MaterialTheme.typography.bodySmall,
                         color = FintechTheme.colors.textSecondary
                     )
@@ -332,6 +372,7 @@ fun SummarySection(
 
             Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
 
+            // Summary Grid - Row 3
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -345,7 +386,7 @@ fun SummarySection(
                     Spacer(modifier = Modifier.height(FintechTheme.spacing.xxs))
                     MoneyAmount(
                         amount = uiState.totalSent,
-                        style = AmountStyle.NEUTRAL,
+                        style = AmountStyle.SENT,
                         textStyle = MaterialTheme.typography.titleMedium,
                         currencySymbol = currencySymbol,
                         isBdtAmount = false
@@ -361,12 +402,38 @@ fun SummarySection(
                     Spacer(modifier = Modifier.height(FintechTheme.spacing.xxs))
                     MoneyAmount(
                         amount = uiState.balanceAdded,
-                        style = AmountStyle.SAVINGS,
+                        style = AmountStyle.ADDED,
                         textStyle = MaterialTheme.typography.titleMedium,
                         currencySymbol = currencySymbol,
                         isBdtAmount = false
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(FintechTheme.spacing.md))
+
+            // Summary Grid - Row 4
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Total Lost",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FintechTheme.colors.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(FintechTheme.spacing.xxs))
+                    MoneyAmount(
+                        amount = uiState.totalLost,
+                        style = AmountStyle.LOST,
+                        textStyle = MaterialTheme.typography.titleMedium,
+                        currencySymbol = currencySymbol,
+                        isBdtAmount = false
+                    )
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
             }
         }
     }

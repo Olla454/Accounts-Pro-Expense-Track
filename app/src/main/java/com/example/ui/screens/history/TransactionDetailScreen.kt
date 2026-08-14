@@ -158,8 +158,11 @@ fun TransactionDetailScreen(
                         // Transaction Type Badge
                         val badgeColor = when (tx.type) {
                             TransactionType.INCOME, TransactionType.BALANCE_ADDITION -> FintechTheme.colors.positive
-                            TransactionType.EXPENSE, TransactionType.SENT_MONEY -> FintechTheme.colors.negative
-                            TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> FintechTheme.colors.textSecondary
+                            TransactionType.EXPENSE -> FintechTheme.colors.negative
+                            TransactionType.SENT_MONEY -> FintechTheme.colors.sent
+                            TransactionType.LOST -> FintechTheme.colors.lost
+                            TransactionType.TRANSFER -> FintechTheme.colors.textSecondary
+                            TransactionType.SAVINGS_TRANSFER -> FintechTheme.colors.savings
                         }
                         
                         Surface(
@@ -168,7 +171,7 @@ fun TransactionDetailScreen(
                             modifier = Modifier.padding(bottom = 12.dp)
                         ) {
                             Text(
-                                text = tx.type.name.replace("_", " "),
+                                text = if (tx.type == TransactionType.SAVINGS_TRANSFER) "SAVINGS" else tx.type.name.replace("_", " "),
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
@@ -179,7 +182,7 @@ fun TransactionDetailScreen(
                         // Amount (Primary Dominant)
                         val amountPrefix = when (tx.type) {
                             TransactionType.INCOME, TransactionType.BALANCE_ADDITION -> "+"
-                            TransactionType.EXPENSE, TransactionType.SENT_MONEY -> "−"
+                            TransactionType.EXPENSE, TransactionType.SENT_MONEY, TransactionType.LOST -> "−"
                             TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> ""
                         }
                         val formattedAmount = MoneyFormatter.formatBdt(Money(tx.amount))
@@ -189,7 +192,7 @@ fun TransactionDetailScreen(
                             text = displayAmountText,
                             style = MaterialTheme.typography.displayMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (amountPrefix == "+") FintechTheme.colors.positive else if (amountPrefix == "−") FintechTheme.colors.negative else MaterialTheme.colorScheme.onBackground,
+                            color = if (tx.type == TransactionType.LOST) FintechTheme.colors.lost else if (tx.type == TransactionType.SENT_MONEY) FintechTheme.colors.sent else if (amountPrefix == "+") FintechTheme.colors.positive else if (amountPrefix == "−") FintechTheme.colors.negative else MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.testTag("detail_amount")
                         )
 
@@ -221,27 +224,43 @@ fun TransactionDetailScreen(
                                     .padding(FintechTheme.spacing.md),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                DetailRow(label = "Title", value = tx.title.takeUnless { it.isNullOrBlank() } ?: "Untitled")
-                                
                                 when (tx.type) {
-                                    TransactionType.EXPENSE -> {
-                                        DetailRow(label = "Source Wallet", value = currentState.fromWalletName ?: "None")
-                                        DetailRow(label = "Category", value = currentState.categoryName ?: "None")
-                                    }
-                                    TransactionType.INCOME -> {
-                                        DetailRow(label = "Destination Wallet", value = currentState.toWalletName ?: "None")
-                                        DetailRow(label = "Category", value = currentState.categoryName ?: "None")
-                                    }
-                                    TransactionType.BALANCE_ADDITION -> {
-                                        DetailRow(label = "Destination Wallet", value = currentState.toWalletName ?: "None")
-                                    }
                                     TransactionType.SENT_MONEY -> {
+                                        DetailRow(label = "To Whom", value = tx.recipient.takeUnless { it.isNullOrBlank() } ?: "None")
+                                        if (!tx.title.isNullOrBlank()) {
+                                            DetailRow(label = "Title / Reason", value = tx.title)
+                                        }
                                         DetailRow(label = "Source Wallet", value = currentState.fromWalletName ?: "None")
-                                        DetailRow(label = "Recipient", value = tx.recipient ?: "None")
                                     }
-                                    TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> {
-                                        DetailRow(label = "From Wallet", value = currentState.fromWalletName ?: "None")
-                                        DetailRow(label = "To Wallet", value = currentState.toWalletName ?: "None")
+                                    TransactionType.LOST -> {
+                                        if (!tx.title.isNullOrBlank()) {
+                                            DetailRow(label = "Title / Purpose", value = tx.title)
+                                        }
+                                        if (!tx.recipient.isNullOrBlank()) {
+                                            DetailRow(label = "How & Where", value = tx.recipient)
+                                        }
+                                        DetailRow(label = "Source Wallet", value = currentState.fromWalletName ?: "None")
+                                    }
+                                    else -> {
+                                        DetailRow(label = "Title", value = tx.title.takeUnless { it.isNullOrBlank() } ?: "Untitled")
+                                        when (tx.type) {
+                                            TransactionType.EXPENSE -> {
+                                                DetailRow(label = "Source Wallet", value = currentState.fromWalletName ?: "None")
+                                                DetailRow(label = "Category", value = currentState.categoryName ?: "None")
+                                            }
+                                            TransactionType.INCOME -> {
+                                                DetailRow(label = "Destination Wallet", value = currentState.toWalletName ?: "None")
+                                                DetailRow(label = "Category", value = currentState.categoryName ?: "None")
+                                            }
+                                            TransactionType.BALANCE_ADDITION -> {
+                                                DetailRow(label = "Destination Wallet", value = currentState.toWalletName ?: "None")
+                                            }
+                                            TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> {
+                                                DetailRow(label = "From Wallet", value = currentState.fromWalletName ?: "None")
+                                                DetailRow(label = "To Wallet", value = currentState.toWalletName ?: "None")
+                                            }
+                                            else -> {}
+                                        }
                                     }
                                 }
 

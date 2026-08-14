@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -31,7 +32,7 @@ fun getTransactionVisualSpec(type: TransactionType): TransactionVisualSpec {
         TransactionType.BALANCE_ADDITION -> TransactionVisualSpec(
             label = "Add Balance",
             icon = Icons.Default.AccountBalanceWallet,
-            color = MaterialTheme.colorScheme.primary // primary is the green color for Add Balance in Dashboard
+            color = FintechTheme.colors.added
         )
         TransactionType.INCOME -> TransactionVisualSpec(
             label = "Income",
@@ -41,7 +42,7 @@ fun getTransactionVisualSpec(type: TransactionType): TransactionVisualSpec {
         TransactionType.SENT_MONEY -> TransactionVisualSpec(
             label = "Sent",
             icon = Icons.AutoMirrored.Filled.Send,
-            color = FintechTheme.colors.negative
+            color = FintechTheme.colors.sent
         )
         TransactionType.TRANSFER -> TransactionVisualSpec(
             label = "Transfer",
@@ -49,9 +50,14 @@ fun getTransactionVisualSpec(type: TransactionType): TransactionVisualSpec {
             color = FintechTheme.colors.textPrimary
         )
         TransactionType.SAVINGS_TRANSFER -> TransactionVisualSpec(
-            label = "Savings Transfer",
+            label = "Savings",
             icon = Icons.Default.Savings,
             color = FintechTheme.colors.savings
+        )
+        TransactionType.LOST -> TransactionVisualSpec(
+            label = "Lost",
+            icon = Icons.Default.Close,
+            color = FintechTheme.colors.lost
         )
     }
 }

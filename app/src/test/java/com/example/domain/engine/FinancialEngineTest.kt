@@ -88,6 +88,7 @@ class FinancialEngineTest {
         override fun observeExpenseTotal(startTimestamp: Long, endTimestamp: Long) = flowOf(0L)
         override fun observeIncomeTotal(startTimestamp: Long, endTimestamp: Long) = flowOf(0L)
         override fun observeSentTotal(startTimestamp: Long, endTimestamp: Long) = flowOf(0L)
+        override fun observeLostTotal(startTimestamp: Long, endTimestamp: Long) = flowOf(0L)
         override fun observeBalanceAdditionTotal(startTimestamp: Long, endTimestamp: Long) = flowOf(0L)
         override fun observeExpenseByCategory(startTimestamp: Long, endTimestamp: Long) = flowOf(emptyList<com.example.domain.repository.CategoryExpense>())
         override fun observeIncomeByCategory(startTimestamp: Long, endTimestamp: Long) = flowOf(emptyList<com.example.domain.repository.CategoryExpense>())
@@ -117,7 +118,7 @@ class FinancialEngineTest {
     fun `Financial Integrity Test scenario`() = runBlocking {
         engine.addExpense(FinancialCommand.AddExpense(500L, "w1", "c_exp", null, null, 100L))
         engine.addIncome(FinancialCommand.AddIncome(2000L, "w1", "c_inc", null, null, 100L))
-        engine.sendMoney(FinancialCommand.SendMoney(1000L, "w1", "Friend", null, 100L))
+        engine.sendMoney(FinancialCommand.SendMoney(1000L, "w1", "Friend", null, null, 100L))
         assertEquals(30500L, balances["w1"])
         
         engine.transferToSavings(FinancialCommand.TransferToSavings(5000L, "w1", "w_savings", null, 100L))
@@ -196,7 +197,7 @@ class FinancialEngineTest {
 
     @Test
     fun `Missing Recipient Fails`() = runBlocking {
-        val result = engine.sendMoney(FinancialCommand.SendMoney(100L, "w1", "", null, 100L))
+        val result = engine.sendMoney(FinancialCommand.SendMoney(100L, "w1", "", null, null, 100L))
         assertTrue(result is FinancialResult.Failure)
         assertEquals(FinancialError.RecipientRequired, (result as FinancialResult.Failure).error)
     }
@@ -234,7 +235,7 @@ class FinancialEngineTest {
         val expenseTx = (expenseResult as FinancialResult.Success).data
         
         // Sent -1000
-        val sentResult = engine.sendMoney(FinancialCommand.SendMoney(1_000_00L, "main", "Alice", "Gift", 3L))
+        val sentResult = engine.sendMoney(FinancialCommand.SendMoney(1_000_00L, "main", "Alice", "Gift", null, 3L))
         assertTrue(sentResult is FinancialResult.Success)
         val sentTx = (sentResult as FinancialResult.Success).data
         

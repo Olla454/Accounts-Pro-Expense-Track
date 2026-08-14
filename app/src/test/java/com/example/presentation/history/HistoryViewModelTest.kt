@@ -115,7 +115,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `test TRANSFER filter includes TRANSFER and SAVINGS_TRANSFER`() = runTest {
+    fun `test TRANSFER filter includes only regular TRANSFER`() = runTest {
         val collectJob = launch(UnconfinedTestDispatcher()) { viewModel.transactions.collect {} }
         viewModel.setFilter(HistoryFilter.TRANSFER)
         testScheduler.advanceUntilIdle()
@@ -123,9 +123,26 @@ class HistoryViewModelTest {
         val transactions = viewModel.transactions.value
         val items = transactions.values.flatten()
         
-        assertEquals(2, items.size)
-        assertTrue(items.any { it.transaction.type == TransactionType.TRANSFER })
-        assertTrue(items.any { it.transaction.type == TransactionType.SAVINGS_TRANSFER })
+        assertEquals(1, items.size)
+        assertEquals(TransactionType.TRANSFER, items.first().transaction.type)
+        collectJob.cancel()
+    }
+
+    @Test
+    fun `test SAVINGS filter includes only SAVINGS_TRANSFER`() = runTest {
+        val collectJob = launch(UnconfinedTestDispatcher()) { viewModel.transactions.collect {} }
+        viewModel.setFilter(HistoryFilter.SAVINGS)
+        testScheduler.advanceUntilIdle()
+        
+        val transactions = viewModel.transactions.value
+        val items = transactions.values.flatten()
+        
+        assertEquals(1, items.size)
+        assertEquals(TransactionType.SAVINGS_TRANSFER, items.first().transaction.type)
+        assertTrue(items.none { it.transaction.type == TransactionType.EXPENSE })
+        assertTrue(items.none { it.transaction.type == TransactionType.INCOME })
+        assertTrue(items.none { it.transaction.type == TransactionType.SENT_MONEY })
+        assertTrue(items.none { it.transaction.type == TransactionType.TRANSFER })
         collectJob.cancel()
     }
 }

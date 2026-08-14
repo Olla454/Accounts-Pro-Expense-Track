@@ -39,6 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,7 +77,9 @@ fun DashboardScreen(
     onSavingsClick: () -> Unit = {},
     onAddSpendingClick: () -> Unit = {},
     onEarnsTodayClick: () -> Unit = {},
-    onSendsTodayClick: () -> Unit = {}
+    onSendsTodayClick: () -> Unit = {},
+    onLostClick: () -> Unit = {},
+    onHistoryClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val appContainer = (context.applicationContext as MyApplication).container
@@ -83,7 +87,8 @@ fun DashboardScreen(
         factory = DashboardViewModelFactory(
             appContainer.walletRepository,
             appContainer.financialRepository,
-            appContainer.transactionRepository
+            appContainer.transactionRepository,
+            appContainer.categoryRepository
         )
     )
     
@@ -97,7 +102,9 @@ fun DashboardScreen(
         onSavingsClick = onSavingsClick,
         onAddSpendingClick = onAddSpendingClick,
         onEarnsTodayClick = onEarnsTodayClick,
-        onSendsTodayClick = onSendsTodayClick
+        onSendsTodayClick = onSendsTodayClick,
+        onLostClick = onLostClick,
+        onHistoryClick = onHistoryClick
     )
 }
 
@@ -110,7 +117,9 @@ fun DashboardContent(
     onSavingsClick: () -> Unit = {},
     onAddSpendingClick: () -> Unit = {},
     onEarnsTodayClick: () -> Unit = {},
-    onSendsTodayClick: () -> Unit = {}
+    onSendsTodayClick: () -> Unit = {},
+    onLostClick: () -> Unit = {},
+    onHistoryClick: () -> Unit = {}
 ) {
     if (uiState.isLoading) {
         Box(
@@ -196,7 +205,8 @@ fun DashboardContent(
                 onAddTBClick = onAddBalanceClick,
                 onSwapClick = onSwapClick,
                 onEarnsTodayClick = onEarnsTodayClick,
-                onSendsTodayClick = onSendsTodayClick
+                onSendsTodayClick = onSendsTodayClick,
+                onLostClick = onLostClick
             )
         }
 
@@ -264,17 +274,36 @@ fun DashboardContent(
         } else {
             item {
                 Spacer(modifier = Modifier.height(FintechTheme.spacing.lg))
-                Text(
-                    text = "Recent Transactions",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = FintechTheme.colors.textPrimary,
-                    modifier = Modifier.padding(horizontal = FintechTheme.spacing.md)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = FintechTheme.spacing.md),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Recent Transactions",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = FintechTheme.colors.textPrimary
+                    )
+                    if (uiState.hasMoreTransactions) {
+                        TextButton(
+                            onClick = onHistoryClick,
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(
+                                text = "See All",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
                 Spacer(modifier = Modifier.height(FintechTheme.spacing.xs))
             }
 
             items(uiState.recentTransactions) { transaction ->
-                TransactionRowItem(transaction = transaction, currency = uiState.displayCurrency)
+                TransactionRowItem(uiItem = transaction, currency = uiState.displayCurrency)
                 HorizontalDivider(
                     color = FintechTheme.colors.textMuted.copy(alpha = 0.12f),
                     modifier = Modifier.padding(horizontal = FintechTheme.spacing.md),
@@ -424,7 +453,7 @@ fun PrimaryBalanceSurface(
             
             // Secondary currency conversion display
             if (!currency.equals("BDT", ignoreCase = true)) {
-                val bdtFormatted = com.example.domain.MoneyFormatter.formatMinorUnits(balance)
+                val bdtFormatted = com.example.domain.MoneyFormatter.formatMinorUnits(balance, includeSymbol = true, symbol = "৳")
                 Text(
                     text = "≈ $bdtFormatted BDT",
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
@@ -432,7 +461,7 @@ fun PrimaryBalanceSurface(
                     fontWeight = FontWeight.Medium
                 )
             } else {
-                val usdCurr = com.example.domain.model.DisplayCurrency.fromCode("USD")
+                val usdCurr = com.example.domain.DisplayCurrencyManager.getCurrency("USD")
                 val usdFormatted = com.example.domain.MoneyFormatter.formatDisplay(balance, usdCurr, includeSymbol = true)
                 Text(
                     text = "≈ $usdFormatted USD",
@@ -484,6 +513,7 @@ fun DashboardQuickActions(
     onSwapClick: () -> Unit,
     onEarnsTodayClick: () -> Unit,
     onSendsTodayClick: () -> Unit,
+    onLostClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -530,6 +560,13 @@ fun DashboardQuickActions(
             icon = sendSpec.icon,
             iconColor = sendSpec.color,
             onClick = onSendsTodayClick
+        )
+        val lostSpec = com.example.ui.components.getTransactionVisualSpec(com.example.domain.model.TransactionType.LOST)
+        QuickActionItem(
+            label = lostSpec.label,
+            icon = lostSpec.icon,
+            iconColor = lostSpec.color,
+            onClick = onLostClick
         )
         
         // Precise end padding using 0.dp spacer and spacedBy
@@ -663,7 +700,7 @@ fun TodaySummaryItem(
             currencySymbol = currency,
             style = style,
             textStyle = MaterialTheme.typography.titleMedium,
-            isBdtAmount = false
+            isBdtAmount = true
         )
     }
 }
@@ -717,7 +754,7 @@ fun WalletBalanceRow(
             currencySymbol = currency,
             style = AmountStyle.NEUTRAL,
             textStyle = MaterialTheme.typography.titleMedium,
-            isBdtAmount = false
+            isBdtAmount = true
         )
     }
 }
@@ -776,14 +813,15 @@ fun SavingsSection(
                 currencySymbol = currency,
                 style = AmountStyle.SAVINGS,
                 textStyle = MaterialTheme.typography.titleMedium,
-                isBdtAmount = false
+                isBdtAmount = true
             )
             Spacer(modifier = Modifier.width(FintechTheme.spacing.md))
             Surface(
                 onClick = onClick,
                 color = MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                modifier = Modifier.testTag("target_savings_view_button")
             ) {
                 Text(
                     text = "View",
@@ -799,34 +837,48 @@ fun SavingsSection(
 
 @Composable
 fun TransactionRowItem(
-    transaction: Transaction,
+    uiItem: com.example.presentation.model.TransactionUiItem,
     currency: String
 ) {
+    val transaction = uiItem.transaction
     val amountStyle = when (transaction.type) {
-        TransactionType.INCOME, TransactionType.BALANCE_ADDITION -> AmountStyle.POSITIVE
-        TransactionType.EXPENSE, TransactionType.SENT_MONEY -> AmountStyle.NEGATIVE
-        TransactionType.TRANSFER, TransactionType.SAVINGS_TRANSFER -> AmountStyle.NEUTRAL
+        com.example.domain.model.TransactionType.INCOME, com.example.domain.model.TransactionType.BALANCE_ADDITION -> com.example.ui.components.AmountStyle.POSITIVE
+        com.example.domain.model.TransactionType.EXPENSE -> com.example.ui.components.AmountStyle.NEGATIVE
+        com.example.domain.model.TransactionType.SENT_MONEY -> com.example.ui.components.AmountStyle.SENT
+        com.example.domain.model.TransactionType.LOST -> com.example.ui.components.AmountStyle.LOST
+        com.example.domain.model.TransactionType.TRANSFER -> com.example.ui.components.AmountStyle.NEUTRAL
+        com.example.domain.model.TransactionType.SAVINGS_TRANSFER -> com.example.ui.components.AmountStyle.SAVINGS
     }
     
-    val icon = when (transaction.type) {
-        TransactionType.INCOME -> Icons.Default.ArrowDownward
-        TransactionType.EXPENSE -> Icons.Default.ArrowUpward
-        TransactionType.SENT_MONEY -> Icons.AutoMirrored.Filled.Send
-        TransactionType.TRANSFER -> Icons.AutoMirrored.Filled.CompareArrows
-        TransactionType.SAVINGS_TRANSFER -> Icons.Default.Savings
-        TransactionType.BALANCE_ADDITION -> Icons.Default.Add
+    val visualSpec = com.example.ui.components.getTransactionVisualSpec(transaction.type)
+    
+    val subtitle = when (transaction.type) {
+        com.example.domain.model.TransactionType.EXPENSE -> uiItem.categoryName ?: transaction.note ?: "Expense"
+        com.example.domain.model.TransactionType.INCOME -> uiItem.categoryName ?: transaction.note ?: "Income"
+        com.example.domain.model.TransactionType.SENT_MONEY -> transaction.recipient ?: "Sent Money"
+        com.example.domain.model.TransactionType.LOST -> transaction.recipient ?: transaction.note ?: "Lost Money"
+        com.example.domain.model.TransactionType.TRANSFER, com.example.domain.model.TransactionType.SAVINGS_TRANSFER -> "${uiItem.fromWalletName ?: "Wallet"} → ${uiItem.toWalletName ?: "Wallet"}"
+        com.example.domain.model.TransactionType.BALANCE_ADDITION -> transaction.note ?: "Balance Added"
     }
     
+    val transactionTitle = transaction.title ?: ""
+    val finalSubtitle = if (transactionTitle.isNotBlank()) {
+        "$transactionTitle${if (subtitle.isNotBlank() && subtitle != "Expense" && subtitle != "Income" && subtitle != "Balance Added") " • $subtitle" else ""}"
+    } else {
+        subtitle
+    }
+
     val symbol = com.example.domain.DisplayCurrencyManager.getCurrencySymbol(currency)
     
-    TransactionRow(
-        title = transaction.title ?: "Transaction",
-        subtitle = transaction.note ?: "No description",
+    com.example.ui.components.TransactionRow(
+        title = visualSpec.label,
+        subtitle = finalSubtitle,
         amount = transaction.amount,
         amountStyle = amountStyle,
-        icon = icon,
+        icon = visualSpec.icon,
+        iconTint = visualSpec.color,
         currencySymbol = symbol,
-        isBdtAmount = false
+        isBdtAmount = true
     )
 }
 
@@ -898,50 +950,7 @@ private fun getPopulatedPreviewState() = DashboardUiState(
         createdAt = 0L,
         updatedAt = 0L
     ),
-    recentTransactions = listOf(
-        Transaction(
-            id = "1",
-            type = TransactionType.INCOME,
-            amount = 25000L,
-            fromWalletId = null,
-            toWalletId = "w1",
-            categoryId = "c1",
-            title = "Salary Bonus",
-            recipient = null,
-            note = "Half-yearly bonus payout",
-            timestamp = 0L,
-            createdAt = 0L,
-            updatedAt = 0L
-        ),
-        Transaction(
-            id = "2",
-            type = TransactionType.EXPENSE,
-            amount = 50000L,
-            fromWalletId = "w1",
-            toWalletId = null,
-            categoryId = "c2",
-            title = "Supermarket Grocery",
-            recipient = null,
-            note = "Weekly pantry run",
-            timestamp = 0L,
-            createdAt = 0L,
-            updatedAt = 0L
-        ),
-        Transaction(
-            id = "3",
-            type = TransactionType.SENT_MONEY,
-            amount = 100000L,
-            fromWalletId = "w1",
-            toWalletId = null,
-            categoryId = "c3",
-            title = "Sent to Mom",
-            recipient = "Mother",
-            note = "Monthly pocket money",
-            timestamp = 0L,
-            createdAt = 0L,
-            updatedAt = 0L
-        )
-    )
+    recentTransactions = emptyList()
 )
 
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true)

@@ -1,12 +1,16 @@
 package com.example.presentation.dashboard
 
+import com.example.domain.model.Category
 import com.example.domain.model.Transaction
+import com.example.domain.model.TransactionType
 import com.example.domain.model.Wallet
 import com.example.domain.model.WalletType
 import com.example.domain.repository.CategoryExpense
+import com.example.domain.repository.CategoryRepository
 import com.example.domain.repository.FinancialRepository
 import com.example.domain.repository.TransactionRepository
 import com.example.domain.repository.WalletRepository
+import com.example.presentation.model.TransactionUiItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +57,7 @@ class DashboardViewModelTest {
         override fun observeExpenseTotal(startTimestamp: Long, endTimestamp: Long) = expenseTotalFlow
         override fun observeIncomeTotal(startTimestamp: Long, endTimestamp: Long) = incomeTotalFlow
         override fun observeSentTotal(startTimestamp: Long, endTimestamp: Long) = sentTotalFlow
+        override fun observeLostTotal(startTimestamp: Long, endTimestamp: Long) = flowOf(0L)
         override fun observeBalanceAdditionTotal(startTimestamp: Long, endTimestamp: Long) = flowOf(0L)
         override fun observeExpenseByCategory(startTimestamp: Long, endTimestamp: Long) = flowOf(emptyList<CategoryExpense>())
         override fun observeIncomeByCategory(startTimestamp: Long, endTimestamp: Long) = flowOf(emptyList<CategoryExpense>())
@@ -69,10 +74,19 @@ class DashboardViewModelTest {
         override suspend fun deleteTransaction(transactionId: String) = Result.success(Unit)
     }
 
+    private val categoryRepository = object : CategoryRepository {
+        override fun observeCategories() = flowOf(emptyList<Category>())
+        override fun observeAllCategories() = flowOf(emptyList<Category>())
+        override fun observeCategory(categoryId: String) = flowOf(null)
+        override suspend fun createCategory(category: Category) = Result.success(Unit)
+        override suspend fun updateCategory(category: Category) = Result.success(Unit)
+        override suspend fun deleteCategory(categoryId: String) = Result.success(Unit)
+    }
+
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = DashboardViewModel(walletRepository, financialRepository, transactionRepository)
+        viewModel = DashboardViewModel(walletRepository, financialRepository, transactionRepository, categoryRepository)
     }
 
     @After
@@ -90,7 +104,7 @@ class DashboardViewModelTest {
         assertEquals(0L, emptyState.todayExpense)
         assertEquals(0L, emptyState.todaySent)
         assertEquals(0L, emptyState.savingsBalance)
-        assertEquals(emptyList<Transaction>(), emptyState.recentTransactions)
+        assertEquals(emptyList<TransactionUiItem>(), emptyState.recentTransactions)
     }
 
     @Test

@@ -31,6 +31,7 @@ sealed class Screen(val route: String) {
     data object AddBalance : Screen("add_balance")
     data object AddIncome : Screen("add_income")
     data object SendMoney : Screen("send_money")
+    data object AddLost : Screen("add_lost")
     data object Savings : Screen("savings")
     data object CurrencyConversion : Screen("currency_conversion")
     data object Swap : Screen("swap")
